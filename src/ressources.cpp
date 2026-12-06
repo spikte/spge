@@ -1,0 +1,58 @@
+#include "../include/ressources.hpp"
+#include <memory>
+
+Ressources::Ressources() {
+    // Default shaders
+    add_shader("default", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/default.shader");
+    add_shader("noproj", "./assets/shaders/vertex/noproj.shader", "./assets/shaders/fragment/default.shader");
+    add_shader("normal", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/normals.shader");
+    add_shader("texture", "./assets/shaders/vertex/texture.shader", "./assets/shaders/fragment/texture.shader");
+
+    // Default mesh
+    std::vector<glm::vec4> colors = {{0.78, 0.87, 0.97, 1},
+                                     {0.78, 0.87, 0.97, 1},
+                                     {0.95, 0.97, 0.99, 1},
+                                     {0.95, 0.97, 0.99, 1}};
+    Geometry3D geometry           = get_geometry_background(colors);
+    add_mesh("background", geometry);
+
+    // Default texture
+    unsigned char white[4] = {255, 255, 255, 255};
+    textures.add("default", std::make_unique<Texture>(1, 1, white));
+
+    // Default materials
+    add_material("default", "default");
+    add_material("normal", "normal");
+    add_material("background", "noproj");
+    Material* material   = materials.get("background");
+    material->depth_test = false;
+    material->depth_mask = false;
+    material->cull_mode  = CullMode::None;
+    add_material("texture", "texture");
+}
+void Ressources::add_mesh(const std::string& label, Geometry3D& geometry) {
+    meshs.add(label, std::make_unique<GLMesh>(geometry));
+}
+void Ressources::add_mesh_ply(const std::string& label, const std::string& path) {
+    Geometry3D geometry;
+
+    if (read_poly_ascii(path, geometry) == -1)
+        return;
+    std::string mesh = label;
+    add_mesh(mesh, geometry);
+}
+void Ressources::add_shader(const std::string& label, const std::string& vertex_path, const std::string& fragment_path) {
+    shaders.add(label, std::make_unique<Shader>(vertex_path, fragment_path));
+}
+void Ressources::add_texture(const std::string& label, const std::string& texture_path) {
+    textures.add(label, std::make_unique<Texture>(texture_path));
+}
+void Ressources::add_material(const std::string& label, const std::string& shader) {
+    Shader* sh = shaders.get(shader);
+    materials.add(label, std::make_unique<Material>(sh));
+    Material* material = materials.get(label);
+    material->default_texture = textures.get("default");
+    for(const auto& name: sh->samplers) {
+        material->uniform_to_texture[name] = nullptr;
+    }
+}
