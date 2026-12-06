@@ -6,7 +6,8 @@ Scene::Scene(Ressources* ressources, int width, int height) : ressources(ressour
                                                               clear_color(glm::vec4(0.2f, 0.3f, 0.3f, 1.0f)),
                                                               ambient(glm::vec4(1.0)),
                                                               lightPosition(0.0, 10.0, 0.0),
-                                                              lightColor(1.0) {
+                                                              lightColor(1.0),
+                                                              specular_strength(0.5) {
     // Add background
     background = Object(ressources->meshs.get("background"), ressources->materials.get("background"));
 
@@ -57,6 +58,8 @@ void Scene::draw() {
         .ambient       = ambient,
         .lightPosition = lightPosition,
         .lightColor    = lightColor,
+        .cameraPosition = camera.get_position(),
+        .specularStrenght = specular_strength
     };
     renderer.begin_frame(clear_color);
     renderer.draw_object(background, ctx);

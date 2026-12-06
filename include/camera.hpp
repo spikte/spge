@@ -19,6 +19,7 @@ struct Camera {
     Camera(int width, int height);
     void rotate(float yaw_delta, float pitch_delta);
     void zoom(float delta);
+    glm::vec3 get_position() const;
     glm::mat4 get_view() const;
     glm::mat4 get_projection() const;
 };

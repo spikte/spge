@@ -18,9 +18,11 @@ void Renderer::draw_object(const Object& object, const RendererContext& ctx) {
     object.material->shader->set_mat4("uProjection", ctx.projection);
     object.material->shader->set_mat4("uView", ctx.view);
     object.material->shader->set_mat4("uTransform", object.get_model_matrix());
-    object.material->shader->set_vec4("uAmbientLight", ctx.ambient);
+    object.material->shader->set_vec3("uAmbientLight", ctx.ambient);
     object.material->shader->set_vec3("uLightPos", ctx.lightPosition);
     object.material->shader->set_vec3("uLightColor", ctx.lightColor);
+    object.material->shader->set_vec3("uViewPos", ctx.cameraPosition);
+    object.material->shader->set_float("uSpecularStrength", ctx.specularStrenght);
     glPolygonMode(GL_FRONT_AND_BACK, object.wireframe ? GL_LINE : GL_FILL);
     object.mesh->draw();
 }

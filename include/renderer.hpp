@@ -11,9 +11,11 @@
 struct RendererContext {
     glm::mat4 projection;
     glm::mat4 view;
-    glm::vec4 ambient;
+    glm::vec3 ambient;
     glm::vec3 lightPosition;
     glm::vec3 lightColor;
+    glm::vec3 cameraPosition;
+    float specularStrenght;
 };
 
 struct Renderer {
