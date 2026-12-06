@@ -3,7 +3,10 @@
 Scene::Scene(Ressources* ressources, int width, int height) : ressources(ressources),
                                                               camera(width, height),
                                                               renderer(width, height),
-                                                              clear_color(glm::vec4(0.2f, 0.3f, 0.3f, 1.0f)) {
+                                                              clear_color(glm::vec4(0.2f, 0.3f, 0.3f, 1.0f)),
+                                                              ambient(glm::vec4(1.0)),
+                                                              lightPosition(0.0, 10.0, 0.0),
+                                                              lightColor(1.0) {
     // Add background
     background = Object(ressources->meshs.get("background"), ressources->materials.get("background"));
 
@@ -21,7 +24,7 @@ void Scene::add_object(const std::string& label, Object&& object) {
 }
 Object* Scene::get_object(const std::string& label) {
     auto it = objects_map.find(label);
-    if(it != objects_map.end())
+    if (it != objects_map.end())
         return &objects[it->second];
     return nullptr;
 }
@@ -48,7 +51,14 @@ void Scene::update(const Clock& clock) {
         object.update(clock);
 }
 void Scene::draw() {
+    RendererContext ctx{
+        .projection    = camera.get_projection(),
+        .view          = camera.get_view(),
+        .ambient       = ambient,
+        .lightPosition = lightPosition,
+        .lightColor    = lightColor,
+    };
     renderer.begin_frame(clear_color);
-    renderer.draw_object(background, camera);
-    renderer.draw(objects, camera);
+    renderer.draw_object(background, ctx);
+    renderer.draw(objects, ctx);
 }

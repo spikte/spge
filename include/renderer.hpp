@@ -8,12 +8,20 @@
 #include <vector>
 #include <iostream>
 
+struct RendererContext {
+    glm::mat4 projection;
+    glm::mat4 view;
+    glm::vec4 ambient;
+    glm::vec3 lightPosition;
+    glm::vec3 lightColor;
+};
+
 struct Renderer {
     Material* prev_material;
     Renderer(int width, int height);
     void begin_frame(glm::vec4 clear_color);
-    void draw_object(const Object& object, const Camera& camera);
-    void draw(const std::vector<Object>& objects, const Camera& camera);
+    void draw_object(const Object& object, const RendererContext& ctx);
+    void draw(const std::vector<Object>& objects, const RendererContext& ctx);
 };
 
 #endif

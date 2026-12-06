@@ -6,7 +6,7 @@ Ressources::Ressources() {
     add_shader("default", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/default.shader");
     add_shader("noproj", "./assets/shaders/vertex/noproj.shader", "./assets/shaders/fragment/default.shader");
     add_shader("normal", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/normals.shader");
-    add_shader("texture", "./assets/shaders/vertex/texture.shader", "./assets/shaders/fragment/texture.shader");
+    add_shader("texture", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/texture.shader");
 
     // Default mesh
     std::vector<glm::vec4> colors = {{0.78, 0.87, 0.97, 1},

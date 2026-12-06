@@ -152,6 +152,9 @@ void gui_scene_editor(Scene* scene, bool* display) {
     static bool add_object             = false;
     static std::string object_selected = "";
     ImGui::Begin("Scene editor", &display_imgui, ImGuiWindowFlags_MenuBar);
+    ImGui::ColorEdit3("Ambient Light", &scene->ambient[0]);
+    ImGui::InputFloat3("Light pos", &scene->lightPosition[0]);
+    ImGui::ColorEdit3("Light color", &scene->lightColor[0]);
     if (ImGui::CollapsingHeader("Object")) {
         for (const auto& [label, object] : scene->objects_map) {
             const bool is_selected = label == object_selected;

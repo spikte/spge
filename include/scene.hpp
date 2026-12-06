@@ -23,6 +23,10 @@ struct Scene {
     // Renderer
     Renderer renderer;
     glm::vec4 clear_color;
+    // Lightning
+    glm::vec4 ambient;
+    glm::vec3 lightPosition;
+    glm::vec3 lightColor;
 
 
     Scene(Ressources* ressource, int width, int height);

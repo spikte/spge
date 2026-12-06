@@ -8,21 +8,24 @@ void Renderer::begin_frame(glm::vec4 clear_color) {
     glClearColor(clear_color.r, clear_color.g, clear_color.b, clear_color.a);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
-void Renderer::draw_object(const Object& object, const Camera& camera) {
+void Renderer::draw_object(const Object& object, const RendererContext& ctx) {
     if (!object.visible)
         return;
     if(prev_material != object.material) {
         object.material->bind();
         prev_material = object.material;
     }
-    object.material->shader->set_mat4("uProjection", camera.get_projection());
-    object.material->shader->set_mat4("uView", camera.get_view());
+    object.material->shader->set_mat4("uProjection", ctx.projection);
+    object.material->shader->set_mat4("uView", ctx.view);
     object.material->shader->set_mat4("uTransform", object.get_model_matrix());
+    object.material->shader->set_vec4("uAmbientLight", ctx.ambient);
+    object.material->shader->set_vec3("uLightPos", ctx.lightPosition);
+    object.material->shader->set_vec3("uLightColor", ctx.lightColor);
     glPolygonMode(GL_FRONT_AND_BACK, object.wireframe ? GL_LINE : GL_FILL);
     object.mesh->draw();
 }
 
-void Renderer::draw(const std::vector<Object>& objects, const Camera& camera) {
+void Renderer::draw(const std::vector<Object>& objects, const RendererContext& ctx) {
     std::vector<const Object*> objects_visible;
     for (const Object& object : objects) {
         if (object.visible)
@@ -31,6 +34,6 @@ void Renderer::draw(const std::vector<Object>& objects, const Camera& camera) {
     std::sort(objects_visible.begin(), objects_visible.end(), [](const Object* a, const Object* b) { return a->material < b->material; });
     prev_material = nullptr;
     for (const Object* object : objects_visible) {
-        draw_object(*object, camera);
+        draw_object(*object, ctx);
     }
 }

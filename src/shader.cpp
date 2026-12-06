@@ -98,6 +98,9 @@ void Shader::set_mat4(const std::string& name, const glm::mat4& value) {
     glUniformMatrix4fv(location(name), 1, GL_FALSE, &value[0][0]);
 }
 
+void Shader::set_vec3(const std::string& name, const glm::vec3& value) {
+    glUniform3fv(location(name), 1, &value[0]);
+}
 void Shader::set_vec4(const std::string& name, const glm::vec4& value) {
     glUniform4fv(location(name), 1, &value[0]);
 }
