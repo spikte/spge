@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <iostream>
 #include "ressources.hpp"
+#include "time.hpp"
 
 struct Scene {
     Ressources* ressources;
@@ -31,7 +32,7 @@ struct Scene {
     void unhighlight_all();
     void highlight_object(const std::string label);
     void highlight_mesh(const std::string label);
-    void update(double elapsed_time);
+    void update(const Clock& clock);
     void draw();
 };
 

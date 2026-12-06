@@ -5,6 +5,7 @@
 #include "mesh.hpp"
 #include "transform.hpp"
 #include "material.hpp"
+#include "time.hpp"
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 #include <memory>
@@ -16,6 +17,7 @@ enum class OutlineType {
 struct Object {
     GLMesh* mesh;
     Material* material;
+    Transform rest;
     Transform transform;
 
     bool visible;
@@ -27,7 +29,7 @@ struct Object {
     Object(GLMesh* mesh = nullptr, Material* material = nullptr);
 
     glm::mat4 get_model_matrix() const;
-    void update(double elapsed_time);
+    void update(const Clock& clock);
 };
 
 #endif

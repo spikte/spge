@@ -1,4 +1,7 @@
+#include "../include/demo.hpp"
+#include "../include/gui.hpp"
 #include "../include/scene.hpp"
+#include "../include/time.hpp"
 #include "glad/glad.h"
 #include <GLFW/glfw3.h>
 #include <fstream>
@@ -7,14 +10,12 @@
 #include <glm/mat4x4.hpp>
 #include <sstream>
 #include <string>
-#include "../include/gui.hpp"
-#include "../include/demo.hpp"
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     if (width == 0 || height == 0)
         return;
     glViewport(0, 0, width, height);
-    Scene* scene = static_cast<Scene*>(glfwGetWindowUserPointer(window));
+    Scene* scene         = static_cast<Scene*>(glfwGetWindowUserPointer(window));
     scene->camera.aspect = (float) width / (float) height;
 }
 void process_input(GLFWwindow* window) {
@@ -68,6 +69,7 @@ int main(void) {
 
     Ressources ressources;
     Scene scene(&ressources, width, height);
+    Clock global_clock;
 
     // Set callback
     glfwSetWindowUserPointer(window, &scene);
@@ -91,7 +93,7 @@ int main(void) {
         gui_ressources_editor(scene.ressources, &display_imgui);
         gui_scene_editor(&scene, &display_imgui);
         process_input(window);
-        scene.update(elapsed_time);
+        scene.update(global_clock);
         scene.draw();
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -101,6 +103,7 @@ int main(void) {
 
         end_time     = glfwGetTime();
         elapsed_time = end_time - start_time;
+        global_clock.tick(elapsed_time);
     }
 
     return 0;

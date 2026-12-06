@@ -43,9 +43,9 @@ void Scene::highlight_mesh(const std::string label) {
     unhighlight_all();
     // TODO
 }
-void Scene::update(double elapted_time) {
+void Scene::update(const Clock& clock) {
     for (auto& object : objects)
-        object.update(elapted_time);
+        object.update(clock);
 }
 void Scene::draw() {
     renderer.begin_frame(clear_color);

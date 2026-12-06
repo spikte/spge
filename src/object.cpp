@@ -9,7 +9,8 @@ Object::Object(GLMesh* mesh, Material* material) : mesh(mesh),
 glm::mat4 Object::get_model_matrix() const {
     return transform.get_matrix();
 }
-void Object::update(double elapsed_time) {
+void Object::update(const Clock& clock) {
+    transform = rest;
     for (auto& animation : animations)
-        animation->apply(transform, elapsed_time);
+        animation->apply(transform, clock.total);
 }
