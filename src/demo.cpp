@@ -1,8 +1,11 @@
 #include "../include/demo.hpp"
 #include <format>
+#include "../include/debug_draw.hpp"
 
 void load_demo_scene(Scene& scene) {
     Ressources& ressources = *scene.ressources;
+    Geometry3D cylinder = get_geometry_cylinder(1, 0.5, 10, 10);
+    ressources.add_mesh("cylinder", cylinder);
 
     // Idea, a plateform (BOX) with a range of sphere going smaller and rotating around the main y axis
     // 0. Add some material
@@ -28,11 +31,11 @@ void load_demo_scene(Scene& scene) {
     int i = 0;
     while(radius >= 0.01f) {
         Geometry3D geo_sphere = get_geometry_sphere(radius, 50, 50);
-        geo_sphere.move(glm::vec3(offset, radius, 0.0));
         std::string label = std::format("sphere_{}", radius);
         ressources.add_mesh(label, geo_sphere);
         scene.add_object(label, Object(ressources.meshs.get(label), ressources.materials.get("kenney_Red_07")));
         Object* object = scene.get_object(label);
+        object->rest.translate(glm::vec3(offset, radius, 0.0));
         object->animations.push_back(std::make_unique<RotationAnim>(0.5, glm::vec3(0, i % 2 == 0 ? 1 : -1, 0), true));
         std::unique_ptr<SequenceAnim> seq_anim = std::make_unique<SequenceAnim>();
         seq_anim->add_animation(std::make_unique<TranslationAnim>(0.5, glm::vec3(0, 1, 0), true), 1);

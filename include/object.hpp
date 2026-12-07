@@ -1,6 +1,5 @@
 #ifndef OBJECT_HPP
 #define OBJECT_HPP
-
 #include "animation.hpp"
 #include "mesh.hpp"
 #include "transform.hpp"
@@ -25,6 +24,7 @@ struct Object {
     std::vector<std::unique_ptr<Animation>> animations;
     bool outline;
     OutlineType outline_type;
+    bool display_bounding_box;
 
     Object(GLMesh* mesh = nullptr, Material* material = nullptr);
 

@@ -7,16 +7,10 @@ Scene::Scene(Ressources* ressources, int width, int height) : ressources(ressour
                                                               ambient(glm::vec4(1.0)),
                                                               lightPosition(0.0, 10.0, 0.0),
                                                               lightColor(1.0),
-                                                              specular_strength(0.5) {
+                                                              specular_strength(0.5),
+                                                              debug(false) {
     // Add background
     background = Object(ressources->meshs.get("background"), ressources->materials.get("background"));
-
-    // Add outline
-    // Create outline mesh (just a quad)
-    Geometry3D outline_geometry = get_geometry_rect({glm::vec3(-0.5, 0.5, 1.0),
-                                                     glm::vec3(0.5, 0.5, 1.0),
-                                                     glm::vec3(0.5, -0.5, 1.0),
-                                                     glm::vec3(-0.5, 0.5, 1.0)});
 }
 void Scene::add_object(const std::string& label, Object&& object) {
     int index = objects.size();
@@ -64,4 +58,16 @@ void Scene::draw() {
     renderer.begin_frame(clear_color);
     renderer.draw_object(background, ctx);
     renderer.draw(objects, ctx);
+    if(debug) {
+        debug_drawer.axes({}, 1);
+        for(const auto& object: objects) {
+            if(object.display_bounding_box) {
+                glm::vec3 bbox_min = object.mesh->bbox_min;
+                glm::vec3 bbox_max = object.mesh->bbox_max;
+                debug_drawer.box(bbox_min, bbox_max, object.get_model_matrix(), glm::vec4(1, 0, 0, 1));
+            }
+        }
+        debug_drawer.update();
+        debug_drawer.draw(ctx);
+    }
 }

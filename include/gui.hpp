@@ -23,7 +23,7 @@ void gui_assets_editor(Assets<T>& assets, std::string name, bool* add) {
 template <typename T>
 void gui_select_asset(Assets<T>& assets, std::string name, std::string& selected) {
     if (ImGui::BeginListBox(name.c_str())) {
-        for (const auto& [label, mesh] : assets.assets) {
+        for (const auto& [label, _] : assets.assets) {
             const bool is_selected = selected == label;
             if (ImGui::Selectable(label.c_str(), is_selected))
                 selected = label;
@@ -31,7 +31,17 @@ void gui_select_asset(Assets<T>& assets, std::string name, std::string& selected
         ImGui::EndListBox();
     }
 }
-void gui_ressources_editor(Ressources* ressources, bool* display);
+template <typename T>
+void gui_pick_asset(Assets<T>& assets, const char* name, T*& current) {
+    if (ImGui::BeginListBox(name)) {
+        for (const auto& [label, ptr] : assets.assets) {
+            if (ImGui::Selectable(label.c_str(), ptr.get() == current))
+                current = ptr.get();
+        }
+        ImGui::EndListBox();
+    }
+}
+void gui_ressources_editor(int width, int height, Ressources* ressources, bool* display);
 
 /* Mesh */
 struct AddMeshForm {
@@ -53,32 +63,32 @@ void gui_add_mesh_ply(Ressources* ressources, AddMeshForm& form, bool* display);
 void gui_add_mesh(Ressources* ressources, bool* display);
 /* Shader */
 struct AddShaderForm {
-    char label[64] = "";
-    char vertex_shader_path[64] = "";
+    char label[64]                = "";
+    char vertex_shader_path[64]   = "";
     char fragment_shader_path[64] = "";
 };
 void gui_add_shader(Ressources* ressources, bool* display);
 /* Texture */
 struct AddTextureForm {
     char label[64] = "";
-    char path[64] = "";
+    char path[64]  = "";
 };
 void gui_add_texture(Ressources* ressources, bool* display);
 /* Material */
 struct AddMaterialForm {
-    char label[64] = "";
+    char label[64]     = "";
     std::string shader = "";
-    float tint[4] = {1.0, 1.0, 1.0, 1.0};
-    int cull_mode = 0;
-    int blend_mode = 0;
-    bool depth_test = true;
-    bool depth_mask = true;
+    float tint[4]      = {1.0, 1.0, 1.0, 1.0};
+    int cull_mode      = 0;
+    int blend_mode     = 0;
+    bool depth_test    = true;
+    bool depth_mask    = true;
     std::unordered_map<std::string, std::string> uniform_to_texture;
 };
 void gui_add_material(Ressources* ressources, bool* display);
 
 /* Scene */
-void gui_scene_editor(Scene* scene, bool* display);
+void gui_scene_editor(int width, int height, Scene* scene, bool* display);
 struct AddObjectForm {
     char label[64]       = "";
     std::string mesh     = "";
@@ -86,9 +96,10 @@ struct AddObjectForm {
     float center[3]      = {0.0f, 0.0f, 0.0f};
     bool visible         = true;
     bool wireframe       = false;
-    ImVec4 color         = {1.0f, 1.0f, 1.0f, 1.0f};
     bool outline         = false;
+    bool bounding_box    = false;
 };
 void gui_add_object(Scene* scene, bool* display);
+bool gui_edit_object(Scene* scene, Object& object);
 
 #endif

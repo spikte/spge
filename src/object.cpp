@@ -5,7 +5,8 @@ Object::Object(GLMesh* mesh, Material* material) : mesh(mesh),
                                                    visible(true),
                                                    wireframe(false),
                                                    outline(false),
-                                                   outline_type(OutlineType::Mask2D) {}
+                                                   outline_type(OutlineType::Mask2D),
+                                                   display_bounding_box(false) {}
 glm::mat4 Object::get_model_matrix() const {
     return transform.get_matrix();
 }

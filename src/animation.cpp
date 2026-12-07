@@ -15,7 +15,6 @@ void RotationAnim::apply(Transform& transform, double t) {
     else
         transform.rotate_local(t * speed, axis);
 }
-
 SequenceAnim::SequenceAnim() : Animation() {};
 void SequenceAnim::add_animation(std::unique_ptr<Animation> animation, double time) {
     animations.push_back(std::move(animation));

@@ -6,7 +6,12 @@
 #include <GLFW/glfw3.h>
 
 struct GLMesh {
-    unsigned int VBO;
+    Geometry3D geometry;
+    glm::vec3 bbox_min;
+    glm::vec3 bbox_max;
+
+    unsigned int VBO_dynamic;
+    unsigned int VBO_static;
     unsigned int VAO;
     unsigned int EBO;
 
@@ -24,7 +29,9 @@ struct GLMesh {
 
     ~GLMesh();
 
-    void bind();
+    void bind_dynamic();
+    void bind_static();
+    void update(const std::vector<glm::vec3>& points);
     void draw();
 };
 

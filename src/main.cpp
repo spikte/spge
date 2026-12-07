@@ -23,10 +23,12 @@ void process_input(GLFWwindow* window) {
         glfwSetWindowShouldClose(window, true);
 }
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
+    if (ImGui::GetIO().WantCaptureMouse)
+        return;
     Scene* scene;
 
     scene = static_cast<Scene*>(glfwGetWindowUserPointer(window));
-    scene->camera.zoom(-yoffset * 0.01);
+    scene->camera.zoom((float) yoffset);
 }
 void mouse_callback(GLFWwindow* window, double xpos, double ypos) {
     Scene* scene;
@@ -57,10 +59,10 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 }
 
 int main(void) {
-    //int width  = 1920;
-    //int height = 1080;
-    int width  = 800;
-    int height = 600;
+    int width  = 1920;
+    int height = 1080;
+    //int width  = 800;
+    //int height = 600;
     GLFWwindow* window;
     // Create window
     window = opengl_init(width, height);
@@ -90,8 +92,8 @@ int main(void) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        gui_ressources_editor(scene.ressources, &display_imgui);
-        gui_scene_editor(&scene, &display_imgui);
+        gui_ressources_editor(width, height, scene.ressources, &display_imgui);
+        gui_scene_editor(width, height, &scene, &display_imgui);
         process_input(window);
         scene.update(global_clock);
         scene.draw();

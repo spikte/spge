@@ -26,7 +26,9 @@ void Camera::rotate(float yaw_delta, float pitch_delta) {
     rotation = glm::normalize(yaw_quat * rotation * pitch_quat);
 }
 void Camera::zoom(float delta) {
-    distance += delta;
+    const float speed = 0.1f;
+    distance *= std::pow(1.0f - speed, delta);
+    distance = glm::clamp(distance, 0.1f, 90.0f);
 }
 glm::vec3 Camera::get_position() const {
     return target + rotation * glm::vec3(0, 0, distance);

@@ -36,6 +36,7 @@ struct Geometry3D {
 Geometry3D get_geometry_background(std::vector<glm::vec4> colors);
 Geometry3D get_geometry_sphere(float radius, int stacks, int slices);
 Geometry3D get_geometry_box(glm::vec3 dims, glm::ivec3 divs);
-Geometry3D get_geometry_rect(std::array<glm::vec3,4> corners);
+Geometry3D get_geometry_rect(int ax, glm::ivec2 divs);
+Geometry3D get_geometry_cylinder(float len, float radius, int stacks, int slices);
 
 #endif

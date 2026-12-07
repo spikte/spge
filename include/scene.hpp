@@ -9,6 +9,7 @@
 #include <iostream>
 #include "ressources.hpp"
 #include "time.hpp"
+#include "debug_draw.hpp"
 
 struct Scene {
     Ressources* ressources;
@@ -28,6 +29,9 @@ struct Scene {
     glm::vec3 lightPosition;
     glm::vec3 lightColor;
     float specular_strength;
+    // Debug
+    bool debug;
+    DebugDrawer debug_drawer;
 
 
     Scene(Ressources* ressource, int width, int height);

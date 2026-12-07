@@ -206,8 +206,8 @@ Geometry3D get_geometry_sphere(float radius, int stacks, int slices) {
 
             // UV
             geometry.uvs.push_back({
-                (float)slice / (float)slices,
-                (float)stack / (float)stacks,
+                (float) slice / (float) slices,
+                (float) stack / (float) stacks,
             });
         }
     }
@@ -243,8 +243,10 @@ Geometry3D get_geometry_background(std::vector<glm::vec4> colors) {
         {1, 3, 2},
     };
     geometry.uvs = {
-        {0, 0}, {1, 0}, {1, 1}, {0, 1}
-    };
+        {0, 0},
+        {1, 0},
+        {1, 1},
+        {0, 1}};
     geometry.colors = colors;
 
     return geometry;
@@ -273,8 +275,8 @@ Geometry3D get_geometry_box(glm::vec3 dims, glm::ivec3 divs) {
                     // The `nu`,`nv`,`u` and `v` are missleadning here, nothing to do with the uv we're doing below
                     // Also not sure about the order of u and v here, TODO: verify here
                     geometry.uvs.push_back({
-                            i / (float)divs[u],
-                            j  / (float)divs[v],
+                        i / (float) divs[u],
+                        j / (float) divs[v],
                     });
                 }
             }
@@ -294,19 +296,69 @@ Geometry3D get_geometry_box(glm::vec3 dims, glm::ivec3 divs) {
     }
     return geometry;
 }
-
-Geometry3D get_geometry_rect(std::array<glm::vec3,4> corners) {
+Geometry3D get_geometry_rect(glm::vec2 dims, glm::ivec2 divs) {
     Geometry3D geometry;
 
-    for(auto& point: corners) {
-        geometry.points.push_back(point);
+    float nx = dims.x / divs.x;
+    float ny = dims.y / divs.y;
+    for (int i = 0; i <= divs.y; i++) {
+        for (int j = 0; j <= divs.x; j++) {
+            glm::vec3 p;
+            p.x = -dims[0] / 2.f + j * nx;
+            p.y = -dims[1] / 2.f + i * ny;
+            p.z = 0;
+            geometry.points.push_back(p);
+            geometry.uvs.push_back({
+                j / (float) divs.x,
+                i / (float) divs.y,
+            });
+        }
     }
-    geometry.faces.push_back({1, 0, 3});
-    geometry.faces.push_back({1, 3, 2});
+    int width = divs[1] + 1;
+    for (int i = 0; i < divs[0]; i++) {
+        for (int j = 0; j < divs[1]; j++) {
+            geometry.faces.push_back({i * width + (j + 1),
+                                      i * width + j,
+                                      (i + 1) * width + j});
+            geometry.faces.push_back({
+                i * width + (j + 1),
+                (i + 1) * width + j,
+                (i + 1) * width + (j + 1),
+            });
+        }
+    }
 
     return geometry;
 }
+Geometry3D get_geometry_cylinder(float len, float radius, int stacks, int slices) {
+    Geometry3D geometry;
 
-std::vector<float> Geometry3D::triangulation_delaunay() const {
-    //TODO
+    float ni = len / stacks;
+    for (int i = 0; i <= stacks; i++) {
+        float z = len / 2.f - i * ni;
+        for (int j = 0; j <= slices; j++) {
+            float theta = 2.0f * PI * j / slices;
+            geometry.points.push_back(glm::vec3(
+                radius * std::cos(theta),
+                radius * std::sin(theta),
+                z));
+            geometry.uvs.push_back({j / (float) slices,
+                                    i / (float) stacks});
+        }
+    }
+    int width = slices + 1;
+    for (int i = 0; i < stacks; i++) {
+        for (int j = 0; j < slices; j++) {
+            geometry.faces.push_back({i * width + (j + 1),
+                                      i * width + j,
+                                      (i + 1) * width + j});
+            geometry.faces.push_back({
+                i * width + (j + 1),
+                (i + 1) * width + j,
+                (i + 1) * width + (j + 1),
+            });
+        }
+    }
+
+    return geometry;
 }

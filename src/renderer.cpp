@@ -4,6 +4,7 @@
 Renderer::Renderer(int width, int height): prev_material(nullptr) {}
 
 void Renderer::begin_frame(glm::vec4 clear_color) {
+    prev_material = nullptr;
     glDepthMask(GL_TRUE);
     glClearColor(clear_color.r, clear_color.g, clear_color.b, clear_color.a);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -34,7 +35,6 @@ void Renderer::draw(const std::vector<Object>& objects, const RendererContext& c
             objects_visible.push_back(&object);
     }
     std::sort(objects_visible.begin(), objects_visible.end(), [](const Object* a, const Object* b) { return a->material < b->material; });
-    prev_material = nullptr;
     for (const Object* object : objects_visible) {
         draw_object(*object, ctx);
     }
