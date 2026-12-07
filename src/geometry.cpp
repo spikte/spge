@@ -178,6 +178,10 @@ std::vector<glm::vec3> Geometry3D::get_vertex_normals() {
 
     return vertex_normals;
 }
+void Geometry3D::set_color(glm::vec4 color) {
+    colors.clear();
+    colors.resize(points.size(), color);
+}
 void Geometry3D::set_color_normals_circle(float radius, const glm::vec3& center) {
     colors.clear();
     for (std::size_t i = 0; i < points.size(); i++) {

@@ -19,6 +19,7 @@ void Renderer::draw_object(const Object& object, const RendererContext& ctx) {
     object.material->shader->set_mat4("uProjection", ctx.projection);
     object.material->shader->set_mat4("uView", ctx.view);
     object.material->shader->set_mat4("uTransform", object.get_model_matrix());
+    object.material->shader->set_vec4("uTint", object.tint);
     object.material->shader->set_vec3("uAmbientLight", ctx.ambient);
     object.material->shader->set_vec3("uLightPos", ctx.lightPosition);
     object.material->shader->set_vec3("uLightColor", ctx.lightColor);

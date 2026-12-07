@@ -90,7 +90,9 @@ void DebugDrawer::draw(const RendererContext& ctx) {
         glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
     glDisable(GL_BLEND);
+    glLineWidth(5.0f);
     glDrawArrays(GL_LINES, 0, line_vertices_count);
+    glLineWidth(1.0f);
     glDrawArrays(GL_POINTS, line_vertices_count, vertices_count - line_vertices_count);
     lines.clear();
     points.clear();

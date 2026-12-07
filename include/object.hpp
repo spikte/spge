@@ -16,6 +16,7 @@ enum class OutlineType {
 struct Object {
     GLMesh* mesh;
     Material* material;
+    glm::vec4 tint;
     Transform rest;
     Transform transform;
 

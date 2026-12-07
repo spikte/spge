@@ -30,6 +30,7 @@ struct Geometry3D {
     std::vector<glm::vec3> get_vertex_normals();
 
     void order_faces();
+    void set_color(glm::vec4 color);
     void set_color_normals_circle(float radius, const glm::vec3& center);
     std::vector<float> triangulation_delaunay() const;
 };

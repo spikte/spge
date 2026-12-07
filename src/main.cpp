@@ -85,7 +85,9 @@ int main(void) {
     double end_time     = 0;
     double elapsed_time = 0;
     bool display_imgui;
-    load_demo_scene(scene);
+    FreeFallSphereDemo demo;
+
+    demo.load(scene);
     while (!glfwWindowShouldClose(window)) {
         start_time = glfwGetTime();
 
@@ -96,6 +98,7 @@ int main(void) {
         gui_scene_editor(width, height, &scene, &display_imgui);
         process_input(window);
         scene.update(global_clock);
+        demo.update(scene, global_clock);
         scene.draw();
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

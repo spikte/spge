@@ -2,6 +2,7 @@
 
 Object::Object(GLMesh* mesh, Material* material) : mesh(mesh),
                                                    material(material),
+                                                   tint(1.0),
                                                    visible(true),
                                                    wireframe(false),
                                                    outline(false),

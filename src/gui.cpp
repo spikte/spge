@@ -226,6 +226,7 @@ bool gui_edit_object(Scene* scene, Object& object) {
 
     ImGui::Begin("Object##edit", &open);
     ImGui::InputFloat3("Position", &object.rest.position[0]);
+    ImGui::ColorEdit4("Tint", &object.tint[0]);
     ImGui::Checkbox("Visible", &object.visible);
     ImGui::Checkbox("Wireframe", &object.wireframe);
     ImGui::Checkbox("Outline", &object.outline);
