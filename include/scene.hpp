@@ -15,12 +15,13 @@ struct Scene {
     Ressources* ressources;
     // Objects
     std::vector<Object> objects;
+    std::vector<std::string> labels;
     std::unordered_map<std::string,int> objects_map;
     // Background
     Object background;
     // Camera
     Camera camera;
-    int camera_focused = -1;
+    std::string camera_target;
     // Renderer
     Renderer renderer;
     glm::vec4 clear_color;
@@ -37,7 +38,9 @@ struct Scene {
     Scene(Ressources* ressource, int width, int height);
     void add_object(const std::string& label, Object&& object);
     Object* get_object(const std::string& label);
+    void del_object(const std::string& label);
     void set_camera_target(const std::string& label);
+    void update_camera();
     void unhighlight_all();
     void highlight_object(const std::string label);
     void highlight_mesh(const std::string label);

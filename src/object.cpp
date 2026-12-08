@@ -14,5 +14,5 @@ glm::mat4 Object::get_model_matrix() const {
 void Object::update(const Clock& clock) {
     transform = rest;
     for (auto& animation : animations)
-        animation->apply(transform, clock.total);
+        animation->apply(*this, clock.total);
 }

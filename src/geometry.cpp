@@ -334,7 +334,7 @@ Geometry3D get_geometry_rect(glm::vec2 dims, glm::ivec2 divs) {
 
     return geometry;
 }
-Geometry3D get_geometry_cylinder(float len, float radius, int stacks, int slices) {
+Geometry3D get_geometry_cylinder(float len, float radius, int stacks, int slices, bool open) {
     Geometry3D geometry;
 
     float ni = len / stacks;
@@ -363,6 +363,32 @@ Geometry3D get_geometry_cylinder(float len, float radius, int stacks, int slices
             });
         }
     }
+    if(!open) {
+        geometry.points.push_back(glm::vec3(0.0, 0.0, len / 2.f));
+        geometry.points.push_back(glm::vec3(0.0, 0.0, -len / 2.f));
+        // Not sure about the uv but oh well
+        geometry.uvs.push_back({0.5f, 0.f});
+        geometry.uvs.push_back({0.5f, 1.f});
+
+        int center_front_id = geometry.points.size() - 2;
+        int center_back_id = geometry.points.size() - 1;
+        int back_circle_start = stacks * width;
+        for(int i = 0; i <= slices; i++) {
+            // Front
+            geometry.faces.push_back({
+                i + 1,
+                center_front_id,
+                i,
+            });
+            // Back
+            geometry.faces.push_back({
+                back_circle_start + i,
+                center_back_id,
+                back_circle_start + i + 1,
+            });
+        }
+    }
+
 
     return geometry;
 }

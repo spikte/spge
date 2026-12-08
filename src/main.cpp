@@ -85,7 +85,7 @@ int main(void) {
     double end_time     = 0;
     double elapsed_time = 0;
     bool display_imgui;
-    FreeFallSphereDemo demo;
+    BouncingSphereDemo demo;
 
     demo.load(scene);
     while (!glfwWindowShouldClose(window)) {
@@ -94,8 +94,9 @@ int main(void) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        gui_ressources_editor(width, height, scene.ressources, &display_imgui);
-        gui_scene_editor(width, height, &scene, &display_imgui);
+        gui_ressources_editor(scene.ressources, &display_imgui);
+        gui_scene_editor(&scene, &display_imgui);
+        gui_clock_editor(global_clock, &display_imgui);
         process_input(window);
         scene.update(global_clock);
         demo.update(scene, global_clock);

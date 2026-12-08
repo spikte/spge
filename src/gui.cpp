@@ -1,17 +1,54 @@
 #include "../include/gui.hpp"
 #include <filesystem>
 
+static ImGuiWindowFlags _gui_window_flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize |
+                                            ImGuiWindowFlags_NoSavedSettings;
+
+/* Clock */
+void gui_clock_editor(Clock& clock, bool* display) {
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImVec2 anchor(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y - 10.0f);
+    ImGui::SetNextWindowPos(anchor, ImGuiCond_Always, ImVec2(0.5f, 1.0f)); // Center around anchor.x
+    ImGui::Begin("Clock", display, _gui_window_flags);
+
+    // Pause
+    if (ImGui::Button(clock.paused ? "Play" : "Pause", ImVec2(60, 0)))
+        clock.paused = !clock.paused;
+    ImGui::SameLine();
+
+    // Display total time
+    ImGui::Text("t = %.3f s", clock.total);
+
+    // Speed slider (with some preset)
+    ImGui::SliderFloat("Speed", &clock.speed, 0.01f, 10.0f, "%.2fx", ImGuiSliderFlags_Logarithmic);
+    for (float s : {0.1f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f}) {
+        char label[16];
+        std::snprintf(label, sizeof(label), "%gx", s);
+        if (ImGui::Button(label))
+            clock.speed = s;
+        ImGui::SameLine();
+    }
+    ImGui::NewLine();
+
+    ImGui::End();
+}
+
 /* Ressources */
-void gui_ressources_editor(int width, int height, Ressources* ressources, bool* display) {
+void gui_ressources_editor(Ressources* ressources, bool* display) {
     bool display_imgui       = true;
     static bool add_mesh     = false;
     static bool add_shader   = false;
     static bool add_texture  = false;
     static bool add_material = false;
+
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGuiWindowFlags flags  = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize |
+                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse;
     ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
-    int gui_width = std::clamp(0.3 * width, 250.0, 350.0);
-    ImGui::SetNextWindowSize(ImVec2(gui_width, height), ImGuiCond_Always);
-    ImGui::Begin("Ressources", &display_imgui, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
+    int gui_width = std::clamp(0.3 * vp->WorkSize.x, 250.0, 350.0);
+    ImGui::SetNextWindowSize(ImVec2(gui_width, vp->WorkSize.y), ImGuiCond_Always);
+    ImGui::Begin("Ressources", &display_imgui, _gui_window_flags);
     gui_assets_editor(ressources->meshs, "Mesh", &add_mesh);
     gui_assets_editor(ressources->shaders, "Shader", &add_shader);
     gui_assets_editor(ressources->textures, "Texture", &add_texture);
@@ -150,20 +187,24 @@ void gui_add_material(Ressources* ressources, bool* display) {
 }
 
 /* Scene */
-void gui_scene_editor(int width, int height, Scene* scene, bool* display) {
+void gui_scene_editor(Scene* scene, bool* display) {
     bool display_imgui                 = true;
     static bool add_object             = false;
     static std::string object_selected = "";
 
-    int gui_width = std::clamp(0.3 * width, 250.0, 350.0);
-    ImGui::SetNextWindowPos(ImVec2(width - gui_width, 0), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(gui_width, height), ImGuiCond_Always);
-    ImGui::Begin("Scene editor", &display_imgui, ImGuiWindowFlags_MenuBar);
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    int gui_width           = std::clamp(0.3 * vp->WorkSize.x, 250.0, 350.0);
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkSize.x - gui_width, 0), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(gui_width, vp->WorkSize.y), ImGuiCond_Always);
+    ImGui::Begin("Scene editor", &display_imgui, _gui_window_flags);
     ImGui::ColorEdit3("Ambient Light", &scene->ambient[0]);
     ImGui::InputFloat3("Light pos", &scene->lightPosition[0]);
     ImGui::ColorEdit3("Light color", &scene->lightColor[0]);
     ImGui::InputFloat("Specular strenght", &scene->specular_strength);
     ImGui::Checkbox("Debug", &scene->debug);
+    ImGui::BeginDisabled(!scene->debug);
+    ImGui::Checkbox("Debug on top", &scene->debug_drawer.on_top);
+    ImGui::EndDisabled();
     if (ImGui::CollapsingHeader("Object")) {
         for (const auto& [label, object] : scene->objects_map) {
             const bool is_selected = label == object_selected;
@@ -181,8 +222,8 @@ void gui_scene_editor(int width, int height, Scene* scene, bool* display) {
     if (add_object)
         gui_add_object(scene, &add_object);
     if (object_selected != "") {
-        Object& object = *scene->get_object(object_selected);
-        if (!gui_edit_object(scene, object))
+        Object* object = scene->get_object(object_selected);
+        if (object && !gui_edit_object(scene, *object))
             object_selected = "";
     }
 }

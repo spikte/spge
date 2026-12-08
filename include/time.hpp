@@ -5,6 +5,7 @@ struct Clock {
     double total;
     double dt;
     bool paused;
+    float speed;
 
     Clock();
     void tick(double frame_duration);

@@ -22,6 +22,11 @@ Ressources::Ressources() {
 
     // Default materials
     add_material("default", "default");
+    add_material("default_alpha", "default");
+    Material* m   = materials.get("default_alpha");
+    m->blend_mode = BlendMode::Alpha;
+    m->depth_mask = false;
+
     add_material("normal", "normal");
     add_material("background", "noproj");
     Material* material   = materials.get("background");
@@ -50,9 +55,9 @@ void Ressources::add_texture(const std::string& label, const std::string& textur
 void Ressources::add_material(const std::string& label, const std::string& shader) {
     Shader* sh = shaders.get(shader);
     materials.add(label, std::make_unique<Material>(sh));
-    Material* material = materials.get(label);
+    Material* material        = materials.get(label);
     material->default_texture = textures.get("default");
-    for(const auto& name: sh->samplers) {
+    for (const auto& name : sh->samplers) {
         material->uniform_to_texture[name] = nullptr;
     }
 }

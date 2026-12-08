@@ -4,6 +4,9 @@
 #include "../lib/imgui.h"
 #include "scene.hpp"
 
+/* Clock */
+void gui_clock_editor(Clock& clock, bool* display);
+
 /* Ressources */
 template <typename T>
 void gui_assets_editor(Assets<T>& assets, std::string name, bool* add) {
@@ -41,7 +44,7 @@ void gui_pick_asset(Assets<T>& assets, const char* name, T*& current) {
         ImGui::EndListBox();
     }
 }
-void gui_ressources_editor(int width, int height, Ressources* ressources, bool* display);
+void gui_ressources_editor(Ressources* ressources, bool* display);
 
 /* Mesh */
 struct AddMeshForm {
@@ -88,7 +91,7 @@ struct AddMaterialForm {
 void gui_add_material(Ressources* ressources, bool* display);
 
 /* Scene */
-void gui_scene_editor(int width, int height, Scene* scene, bool* display);
+void gui_scene_editor(Scene* scene, bool* display);
 struct AddObjectForm {
     char label[64]       = "";
     std::string mesh     = "";

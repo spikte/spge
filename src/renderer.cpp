@@ -1,7 +1,7 @@
 #include "../include/renderer.hpp"
 #include "../include/scene.hpp"
 
-Renderer::Renderer(int width, int height): prev_material(nullptr) {}
+Renderer::Renderer(int width, int height) : prev_material(nullptr) {}
 
 void Renderer::begin_frame(glm::vec4 clear_color) {
     prev_material = nullptr;
@@ -12,7 +12,7 @@ void Renderer::begin_frame(glm::vec4 clear_color) {
 void Renderer::draw_object(const Object& object, const RendererContext& ctx) {
     if (!object.visible)
         return;
-    if(prev_material != object.material) {
+    if (prev_material != object.material) {
         object.material->bind();
         prev_material = object.material;
     }
@@ -35,7 +35,13 @@ void Renderer::draw(const std::vector<Object>& objects, const RendererContext& c
         if (object.visible)
             objects_visible.push_back(&object);
     }
-    std::sort(objects_visible.begin(), objects_visible.end(), [](const Object* a, const Object* b) { return a->material < b->material; });
+    std::sort(objects_visible.begin(), objects_visible.end(), [](const Object* a, const Object* b) {
+        bool ta = a->material->blend_mode != BlendMode::Opaque;
+        bool tb = b->material->blend_mode != BlendMode::Opaque;
+        if (ta != tb)
+            return !ta; // opaque first
+        return a->material < b->material;
+    });
     for (const Object* object : objects_visible) {
         draw_object(*object, ctx);
     }

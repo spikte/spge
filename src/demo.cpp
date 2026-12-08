@@ -55,37 +55,98 @@ void load_demo_scene(Scene& scene) {
     object->rest.rotate_local(PI / 2.f, glm::vec3(1, 0, 0));
 }
 
-void FreeFallSphereDemo::load(Scene& scene) {
-    rng = std::mt19937(std::random_device{}());
+
+/* Sphere bounce */
+static void gui_ball_demo_edit(BouncingSphereDemo& demo) {
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + 10.0f),
+                            ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+    ImGui::SetNextWindowBgAlpha(0.75f);
+    ImGui::Begin("Demo", nullptr,
+                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                 ImGuiWindowFlags_NoSavedSettings);
+    ImGui::SetNextItemWidth(120);
+    ImGui::SliderInt("Balls / s", &demo.bps, 1, 200);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(120);
+    ImGui::SliderFloat("Lifetime", &demo.lifetime, 1.0f, 30.0f, "%.0f s");
+    ImGui::End();
+}
+void BouncingSphereDemo::load(Scene& scene) {
+    rng       = std::mt19937(std::random_device{}());
+    g         = glm::vec3(0, -9.8, 0);
+    radius    = 0.9;
+    bps       = 1;
+    nsphere   = 0;
+    last_ball = 0;
+    lifetime  = 2.0;
 
     Ressources& ressources = *scene.ressources;
-    scene.lightColor       = glm::vec4(0.5, 0.5, 0.5, 1.0);
+    scene.lightColor       = glm::vec3(0.5, 0.5, 0.5);
     scene.debug            = true;
 
     // Ground
-    Geometry3D box = get_geometry_box({1, 0, 1}, {1, 1, 1});
-    ressources.add_mesh("ground", box);
+    Geometry3D cylindre = get_geometry_cylinder(0.01, 1.0, 2, 50, false);
+    ressources.add_mesh("ground", cylindre);
     scene.add_object("ground", Object(ressources.meshs.get("ground"), ressources.materials.get("default")));
     Object& object = *scene.get_object("ground");
-    object.tint    = glm::vec4(0.5f, 0.5f, 0.5f, 1.0f);
+    object.tint    = glm::vec4(0.3f, 0.3f, 0.3f, 1.0f);
+    object.rest.rotate(PI / 2.f, glm::vec3(1, 0, 0));
 
     // Sphere
     Geometry3D sphere = get_geometry_sphere(0.01, 50, 50);
-    sphere.set_color(glm::vec4(0.518f, 0.188f, 0.329f, 1.0));
+    sphere.set_color(glm::vec4(0.5, 0.5, 1.0, 1.0));
     ressources.add_mesh("sphere", sphere);
+
+    // Impact
+    Geometry3D impact = get_geometry_cylinder(0.01, 0.01, 1, 50);
+    impact.set_color(glm::vec4(0.0, 0.0, 0.0, 1.0));
+    ressources.add_mesh("impact", impact);
 }
-void FreeFallSphereDemo::update(Scene& scene, const Clock& clock) {
-    Ressources& ressources = *scene.ressources;
-    scene.debug_drawer.axes({}, 1);
-    std::string label = std::format("sphere{}", nsphere);
-    Object sphere = Object(ressources.meshs.get("sphere"), ressources.materials.get("default"));
+void BouncingSphereDemo::update(Scene& scene, const Clock& clock) {
+    gui_ball_demo_edit(*this);
+    last_ball += clock.dt;
+    if (last_ball >= 1.0 / (float) bps) {
+        Ressources& ressources = *scene.ressources;
+        scene.debug_drawer.axes({}, 1);
 
-    glm::vec3 v0 = glm::vec3(
-        std::uniform_real_distribution<float>(0.0, 1.0)(rng),
-        std::uniform_real_distribution<float>(2.0, 5.0)(rng),
-        std::uniform_real_distribution<float>(0.0, 1.0)(rng)
-    );
+        // First we set v0y
+        glm::vec3 v0;
+        v0.y = std::uniform_real_distribution<float>(1.0, 5.0)(rng);
+        // Then select a random theta between 0 and 2PI
+        float theta = std::uniform_real_distribution<float>(0, 2 * PI)(rng);
+        // Then we can compute v0x and v0z
+        v0.x = radius * std::cos(theta) * (g.y / (-2 * v0.y));
+        v0.z = radius * std::sin(theta) * (g.y / (-2 * v0.y));
 
-    sphere.animations.push_back(std::make_unique<GravityAnim>(clock.total, v0, glm::vec3(0.0))); // Reduce gravity strengh to better see the balls
-    scene.add_object(label, std::move(sphere));
+        float t_bounce     = (-2 * v0.y) / g.y; // Assuming p0 = (0,0,0)
+        glm::vec3 p_bounce = 0.5f * g * t_bounce * t_bounce + v0 * t_bounce + glm::vec3(0.0);
+
+        // The ball
+        std::string label                      = std::format("sphere{}", nsphere);
+        Object sphere                          = Object(ressources.meshs.get("sphere"), ressources.materials.get("default"));
+        std::unique_ptr<SequenceAnim> seq_anim = std::make_unique<SequenceAnim>(clock.total);
+        seq_anim->add_animation(std::make_unique<GravityAnim>(0, v0, glm::vec3(0.0)), t_bounce);
+        seq_anim->add_animation(std::make_unique<GravityAnim>(0, v0 * 0.8f, p_bounce), 50000);
+        sphere.animations.push_back(std::move(seq_anim));
+        scene.add_object(label, std::move(sphere));
+
+        // The impact
+        std::string impact_label = std::format("impact{}", nsphere);
+        Object impact            = Object(ressources.meshs.get("impact"), ressources.materials.get("default_alpha"));
+        impact.rest.rotate(PI / 2.f, glm::vec3(1, 0, 0));
+        impact.rest.position   = p_bounce;
+        impact.rest.position.y = 0.001f;
+        impact.animations.push_back(std::make_unique<ImpactAnim>(clock.total + t_bounce, 1.0));
+        scene.add_object(impact_label, std::move(impact));
+        alive.push_back({clock.total, nsphere});
+        nsphere++;
+        last_ball = 0;
+
+        while (!alive.empty() && clock.total - alive.front().first > lifetime) {
+            scene.del_object(std::format("sphere{}", alive.front().second));
+            scene.del_object(std::format("impact{}", alive.front().second));
+            alive.pop_front();
+        }
+    }
 }

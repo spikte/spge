@@ -24,7 +24,7 @@ $(OBJS_LIB_CPP): obj/%.o: lib/%.cpp
 	g++ -c $< -o $@ $(FLAGS) -Ilib
 
 debug: build
-	g++ $(SRCS) -o ./bin/debug -g -I$(INCLUDE) $(LINK)
+	g++ $(SRCS_C) $(SRCS_CPP) $(LIB_CPP) -o ./bin/debug -g -I$(INCLUDE) $(LINK)
 
 build:
 	mkdir -p obj
