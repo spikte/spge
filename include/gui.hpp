@@ -2,21 +2,57 @@
 #define SPGE_GUI_HPP
 
 #include "../lib/imgui.h"
+#include "../lib/imgui_stdlib.h"
 #include "scene.hpp"
+#include <format>
+
+/* Form */
+struct Form {
+    std::vector<std::string> error_msg;
+};
+void gui_form_display_error(const Form& form);
+
+/* AssetForm */
+template <typename T>
+struct AssetForm : Form {
+    std::string type;
+    std::string label;
+    virtual void form(Assets<T>& assets, Ressources& ressources) = 0;
+    virtual int add(Assets<T>& assets, Ressources& ressources)   = 0;
+    void submit(Assets<T>& assets, Ressources& ressources) {
+        if (ImGui::Button(std::format("Add {}", type).c_str())) {
+            error_msg.clear();
+            if (label == "")
+                error_msg.push_back("Label can't be empty");
+            else if (assets.has(label))
+                error_msg.push_back(std::format("{} with label \"{}\" already exist", type, label));
+            else {
+                if (add(assets, ressources) == -1)
+                    error_msg.push_back("Error while adding the asset");
+            }
+        }
+        gui_form_display_error(*this);
+    }
+    virtual void show(Assets<T>& assets, Ressources& ressources) {
+        form(assets, ressources);
+        submit(assets, ressources);
+    }
+};
 
 /* Clock */
 void gui_clock_editor(Clock& clock, bool* display);
 
 /* Ressources */
 template <typename T>
-void gui_assets_editor(Assets<T>& assets, std::string name, bool* add) {
+void gui_assets_editor(Assets<T>& assets, std::string name, bool* add, std::string& selected_label, T** selected_asset) {
     ImGui::PushID(name.c_str());
-    static std::string asset_selected = "";
     if (ImGui::CollapsingHeader(name.c_str())) {
-        for (const auto& [label, mesh] : assets.assets) {
-            const bool is_selected = label == asset_selected;
-            if (ImGui::Selectable(label.c_str(), is_selected))
-                asset_selected = label;
+        for (auto& [label, asset] : assets.assets) {
+            const bool is_selected = label == selected_label;
+            if (ImGui::Selectable(label.c_str(), is_selected)) {
+                selected_label  = label;
+                *selected_asset = asset.get();
+            }
         }
         if (ImGui::Button("Add"))
             *add = true;
@@ -46,40 +82,56 @@ void gui_pick_asset(Assets<T>& assets, const char* name, T*& current) {
 }
 void gui_ressources_editor(Ressources* ressources, bool* display);
 
-/* Mesh */
-struct AddMeshForm {
-    char label[64]   = "";
-    int mesh_current = 1;
+/* Geometry */
+struct SelectGeometryForm {
+    const char* choices[4] = {"Sphere", "Cylinder", "Box", "File"};
+    int current_choice     = 1;
+    // Sphere/Cylinder
+    int slices;
+    int stacks;
+    float radius;
+    float len;
     // Box
     float box_dims[3] = {0.0f, 0.0f, 0.0f};
     int box_divs[3]   = {1, 1, 1};
-    // Sphere
-    float sphere_radius = 0.1f;
-    int sphere_stacks   = 50;
-    int sphere_slices   = 50;
-    // PLY
-    char ply_path[64] = "";
+    // OBJ/PLY
+    char path[64] = "";
 };
-void gui_add_mesh_box(Ressources* ressources, AddMeshForm& form, bool* display);
-void gui_add_mesh_sphere(Ressources* ressources, AddMeshForm& form, bool* display);
-void gui_add_mesh_ply(Ressources* ressources, AddMeshForm& form, bool* display);
+void gui_select_geometry(SelectGeometryForm& form);
+void gui_select_geometry_box(SelectGeometryForm& form);
+void gui_select_geometry_cylinder(SelectGeometryForm& form);
+void gui_select_geometry_sphere(SelectGeometryForm& form);
+void gui_select_geometry_path(SelectGeometryForm& form);
+Geometry3D build_geometry_from_form(SelectGeometryForm& form);
+
+/* Mesh */
+struct AddMeshForm : AssetForm<GLMesh> {
+    std::string type = "mesh";
+    SelectGeometryForm geometry_form;
+    virtual void form(Assets<GLMesh>& meshs, Ressources& ressources);
+    virtual int add(Assets<GLMesh>& meshs, Ressources& ressources);
+};
 void gui_add_mesh(Ressources* ressources, bool* display);
+void gui_edit_mesh(Ressources* ressources, GLMesh& mesh);
 /* Shader */
-struct AddShaderForm {
-    char label[64]                = "";
-    char vertex_shader_path[64]   = "";
-    char fragment_shader_path[64] = "";
+struct AddShaderForm : AssetForm<Shader> {
+    std::string type                 = "shader";
+    std::string vertex_shader_path   = "";
+    std::string fragment_shader_path = "";
+    virtual void form(Assets<Shader>& meshs, Ressources& ressources);
+    virtual int add(Assets<Shader>& meshs, Ressources& ressources);
 };
 void gui_add_shader(Ressources* ressources, bool* display);
 /* Texture */
-struct AddTextureForm {
-    char label[64] = "";
-    char path[64]  = "";
+struct AddTextureForm : AssetForm<Texture> {
+    std::string type = "texture";
+    std::string path = "";
+    virtual void form(Assets<Texture>& meshs, Ressources& ressources);
+    virtual int add(Assets<Texture>& meshs, Ressources& ressources);
 };
 void gui_add_texture(Ressources* ressources, bool* display);
 /* Material */
-struct AddMaterialForm {
-    char label[64]     = "";
+struct AddMaterialForm : AssetForm<Material> {
     std::string shader = "";
     float tint[4]      = {1.0, 1.0, 1.0, 1.0};
     int cull_mode      = 0;
@@ -87,13 +139,15 @@ struct AddMaterialForm {
     bool depth_test    = true;
     bool depth_mask    = true;
     std::unordered_map<std::string, std::string> uniform_to_texture;
+    virtual void form(Assets<Material>& meshs, Ressources& ressources);
+    virtual int add(Assets<Material>& meshs, Ressources& ressources);
 };
 void gui_add_material(Ressources* ressources, bool* display);
 
 /* Scene */
 void gui_scene_editor(Scene* scene, bool* display);
-struct AddObjectForm {
-    char label[64]       = "";
+struct AddObjectForm : Form {
+    std::string label    = "";
     std::string mesh     = "";
     std::string material = "default";
     float center[3]      = {0.0f, 0.0f, 0.0f};
@@ -104,5 +158,12 @@ struct AddObjectForm {
 };
 void gui_add_object(Scene* scene, bool* display);
 bool gui_edit_object(Scene* scene, Object& object);
+struct AddInstanceForm {
+    std::string label     = "";
+    int geometry_selected = 1;
+    std::string material  = "default";
+};
+void gui_add_instance(Scene* scene, bool* display);
+void gui_edit_instance(Scene* scene, Instance& instance);
 
 #endif

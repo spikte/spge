@@ -1,8 +1,16 @@
 #include "../include/gui.hpp"
+#include "../include/io.hpp"
 #include <filesystem>
 
 static ImGuiWindowFlags _gui_window_flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize |
                                             ImGuiWindowFlags_NoSavedSettings;
+
+/* Form */
+void gui_form_display_error(const Form& form) {
+    for (const std::string& msg : form.error_msg) {
+        ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "%s", msg.c_str());
+    }
+}
 
 /* Clock */
 void gui_clock_editor(Clock& clock, bool* display) {
@@ -35,11 +43,19 @@ void gui_clock_editor(Clock& clock, bool* display) {
 
 /* Ressources */
 void gui_ressources_editor(Ressources* ressources, bool* display) {
-    bool display_imgui       = true;
-    static bool add_mesh     = false;
-    static bool add_shader   = false;
-    static bool add_texture  = false;
-    static bool add_material = false;
+    bool display_imgui                         = true;
+    static bool add_mesh                       = false;
+    static bool add_shader                     = false;
+    static bool add_texture                    = false;
+    static bool add_material                   = false;
+    static std::string selected_label_mesh     = "";
+    static std::string selected_label_shader   = "";
+    static std::string selected_label_texture  = "";
+    static std::string selected_label_material = "";
+    static GLMesh* selected_mesh               = nullptr;
+    static Shader* selected_shader             = nullptr;
+    static Texture* selected_texture           = nullptr;
+    static Material* selected_material         = nullptr;
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGuiWindowFlags flags  = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
@@ -49,10 +65,12 @@ void gui_ressources_editor(Ressources* ressources, bool* display) {
     int gui_width = std::clamp(0.3 * vp->WorkSize.x, 250.0, 350.0);
     ImGui::SetNextWindowSize(ImVec2(gui_width, vp->WorkSize.y), ImGuiCond_Always);
     ImGui::Begin("Ressources", &display_imgui, _gui_window_flags);
-    gui_assets_editor(ressources->meshs, "Mesh", &add_mesh);
-    gui_assets_editor(ressources->shaders, "Shader", &add_shader);
-    gui_assets_editor(ressources->textures, "Texture", &add_texture);
-    gui_assets_editor(ressources->materials, "Material", &add_material);
+    gui_assets_editor(ressources->meshs, "Mesh", &add_mesh, selected_label_mesh, &selected_mesh);
+    if (selected_mesh != nullptr)
+        gui_edit_mesh(ressources, *selected_mesh);
+    gui_assets_editor(ressources->shaders, "Shader", &add_shader, selected_label_shader, &selected_shader);
+    gui_assets_editor(ressources->textures, "Texture", &add_texture, selected_label_texture, &selected_texture);
+    gui_assets_editor(ressources->materials, "Material", &add_material, selected_label_material, &selected_material);
     if (add_mesh)
         gui_add_mesh(ressources, &add_mesh);
     if (add_shader)
@@ -64,99 +82,174 @@ void gui_ressources_editor(Ressources* ressources, bool* display) {
     ImGui::End();
 }
 
-/* Mesh */
-void gui_add_mesh_box(Ressources* ressources, AddMeshForm& form, bool* display) {
-    ImGui::InputFloat3("Dimension", &form.box_dims[0]);
-    ImGui::InputInt3("Segments", &form.box_divs[0]);
-    if (ImGui::Button("Add")) {
-        if (form.label[0] == '\0')
-            std::snprintf(form.label, IM_COUNTOF(form.label), "box_%f-%f-%f_%d-%d-%d", form.box_dims[0], form.box_dims[1], form.box_dims[2], form.box_divs[0], form.box_divs[1], form.box_divs[2]);
-        Geometry3D box = get_geometry_box(
-            glm::vec3(form.box_dims[0], form.box_dims[1], form.box_dims[2]),
-            glm::ivec3(form.box_divs[0], form.box_divs[1], form.box_divs[2]));
-        ressources->add_mesh(form.label, box);
-        *display = false;
-        form     = {};
-    }
-}
-void gui_add_mesh_sphere(Ressources* ressources, AddMeshForm& form, bool* display) {
-    ImGui::InputFloat("Radius", &form.sphere_radius, 0.01f, 5.0f, "%.3f");
-    ImGui::InputInt("Stacks", &form.sphere_stacks);
-    ImGui::InputInt("Slices", &form.sphere_slices);
-    if (ImGui::Button("Add")) {
-        if (form.label[0] == '\0')
-            std::snprintf(form.label, IM_COUNTOF(form.label), "sphere_%d_%d", form.sphere_stacks, form.sphere_slices);
-        Geometry3D sphere = get_geometry_sphere(form.sphere_radius, form.sphere_stacks, form.sphere_slices);
-        ressources->add_mesh(form.label, sphere);
-        *display = false;
-        form     = {};
-    }
-}
-void gui_add_mesh_ply(Ressources* ressources, AddMeshForm& form, bool* display) {
-    ImGui::InputText("path", form.ply_path, IM_COUNTOF(form.ply_path));
-    if (ImGui::Button("Add")) {
-        std::filesystem::path path(form.ply_path);
-        if (form.label[0] == '\0')
-            std::snprintf(form.label, sizeof(form.label), "%s", path.stem().string().c_str());
-        if (std::filesystem::exists(path)) {
-            ressources->add_mesh_ply(form.label, form.ply_path);
-        }
-        *display = false;
-        form     = {};
-    }
-}
-void gui_add_mesh(Ressources* ressources, bool* display) {
-    static AddMeshForm form;
-    ImGui::Begin("Mesh configuration", display, ImGuiWindowFlags_MenuBar);
-    ImGui::InputText("Label", form.label, IM_COUNTOF(form.label));
-    const char* items[] = {"Box", "Sphere", "PLY"};
-    ImGui::ListBox("Mesh", &form.mesh_current, items, IM_COUNTOF(items), 4);
-    switch (form.mesh_current) {
+/* Geometry */
+void gui_select_geometry(SelectGeometryForm& form) {
+    ImGui::ListBox("Geometry", &form.current_choice, form.choices, IM_COUNTOF(form.choices));
+    switch (form.current_choice) {
         case 0:
-            gui_add_mesh_box(ressources, form, display);
+            gui_select_geometry_sphere(form);
             break;
         case 1:
-            gui_add_mesh_sphere(ressources, form, display);
+            gui_select_geometry_cylinder(form);
             break;
         case 2:
-            gui_add_mesh_ply(ressources, form, display);
+            gui_select_geometry_box(form);
             break;
+        case 3:
+            gui_select_geometry_path(form);
+            break;
+    }
+}
+void gui_select_geometry_sphere(SelectGeometryForm& form) {
+    ImGui::InputFloat("Radius", &form.radius, 0.01f, 5.0f, "%.3f");
+    ImGui::InputInt("Stacks", &form.stacks);
+    ImGui::InputInt("Slices", &form.slices);
+}
+void gui_select_geometry_cylinder(SelectGeometryForm& form) {
+    ImGui::InputFloat("Radius", &form.radius, 0.01f, 100.0f, "%.3f");
+    ImGui::InputFloat("Length", &form.len, 0.01f, 100.0f, "%.3f");
+    ImGui::InputInt("Stacks", &form.stacks);
+    ImGui::InputInt("Slices", &form.slices);
+}
+void gui_select_geometry_box(SelectGeometryForm& form) {
+    ImGui::InputFloat3("Dimension", &form.box_dims[0]);
+    ImGui::InputInt3("Segments", &form.box_divs[0]);
+}
+void gui_select_geometry_path(SelectGeometryForm& form) {
+    ImGui::InputText("path", form.path, IM_COUNTOF(form.path));
+}
+int build_geometry_from_form(SelectGeometryForm& form, Geometry3D& geometry) {
+    int error = 0;
+    switch (form.current_choice) {
+        case 0:
+            geometry = get_geometry_sphere(form.radius, form.stacks, form.slices);
+            break;
+        case 1:
+            geometry = get_geometry_cylinder(form.radius, form.len, form.stacks, form.slices);
+            break;
+        case 2: {
+            glm::vec3 dims(form.box_dims[0], form.box_dims[1], form.box_dims[2]);
+            glm::ivec3 divs(form.box_divs[0], form.box_divs[1], form.box_divs[2]);
+            geometry = get_geometry_box(dims, divs);
+            break;
+        }
+        case 3:
+            std::filesystem::path path(form.path);
+            if (std::filesystem::exists(path)) {
+                if (path.extension() == ".ply")
+                    error = read_poly_ascii(path, geometry) == -1;
+                if (path.extension() == ".obj")
+                    error = read_obj(path, geometry) == -1;
+                else
+                    error = -1;
+            } else
+                error = -1;
+            break;
+    }
+    return error;
+}
+
+/* Mesh */
+void AddMeshForm::form(Assets<GLMesh>& meshs, Ressources& ressources) {
+    ImGui::InputText("Label", &label);
+    gui_select_geometry(geometry_form);
+}
+int AddMeshForm::add(Assets<GLMesh>& meshs, Ressources& ressources) {
+    Geometry3D geometry;
+    if (build_geometry_from_form(geometry_form, geometry) == -1)
+        return -1;
+    if (meshs.add(label, std::make_unique<GLMesh>(geometry)) == nullptr)
+        return -1;
+    return 0;
+}
+void gui_add_mesh(Ressources* ressources, bool* display) {
+    ImGui::Begin("Mesh##add", display, ImGuiWindowFlags_MenuBar);
+    static AddMeshForm form;
+    form.show(ressources->meshs, *ressources);
+    ImGui::End();
+}
+void gui_edit_mesh(Ressources* ressources, GLMesh& mesh) {
+    static bool display;
+    ImGui::Begin("Mesh##edit", &display, ImGuiWindowFlags_MenuBar);
+    if (ImGui::Button("Recompute normals")) {
+        std::printf("Recomputing normals\n");
+        mesh.geometry.normals = mesh.geometry.get_vertex_normals();
+        std::printf("Updating mesh\n");
+        mesh.update(mesh.geometry.points, mesh.geometry.normals);
     }
     ImGui::End();
 }
+
 /* Shader */
+void AddShaderForm::form(Assets<Shader>& shader, Ressources& ressources) {
+    ImGui::InputText("Label", &label);
+    ImGui::InputText("Vertex shader path", &vertex_shader_path);
+    ImGui::InputText("Fragment shader path", &fragment_shader_path);
+}
+int AddShaderForm::add(Assets<Shader>& shaders, Ressources& ressources) {
+    if (shaders.add(label, std::make_unique<Shader>(vertex_shader_path, fragment_shader_path)) == nullptr)
+        return -1;
+    return 0;
+}
 void gui_add_shader(Ressources* ressources, bool* display) {
+    ImGui::Begin("Shader##add", display, ImGuiWindowFlags_MenuBar);
     static AddShaderForm form;
-    ImGui::Begin("Shader configuration", display, ImGuiWindowFlags_MenuBar);
-    ImGui::InputText("Label", form.label, IM_COUNTOF(form.label));
-    ImGui::InputText("Vertex shader path", form.vertex_shader_path, IM_COUNTOF(form.vertex_shader_path));
-    ImGui::InputText("Fragment shader path", form.fragment_shader_path, IM_COUNTOF(form.fragment_shader_path));
-    if (ImGui::Button("Add shader")) {
-        ressources->add_shader(form.label, form.vertex_shader_path, form.fragment_shader_path);
-        *display = false;
-    }
+    form.show(ressources->shaders, *ressources);
     ImGui::End();
 }
 
 /* Texture */
+void AddTextureForm::form(Assets<Texture>& textures, Ressources& ressources) {
+    ImGui::InputText("Label", &label);
+    ImGui::InputText("Path", &path);
+}
+int AddTextureForm::add(Assets<Texture>& textures, Ressources& ressources) {
+    if (textures.add(label, std::make_unique<Texture>(path)) == nullptr)
+        return -1;
+    return 0;
+}
 void gui_add_texture(Ressources* ressources, bool* display) {
+    ImGui::Begin("Texture##add", display, ImGuiWindowFlags_MenuBar);
     static AddTextureForm form;
-    ImGui::Begin("Texture configuration", display, ImGuiWindowFlags_MenuBar);
-    ImGui::InputText("Label", form.label, IM_COUNTOF(form.label));
-    ImGui::InputText("Texture path", form.path, IM_COUNTOF(form.path));
-    if (ImGui::Button("Add Texture")) {
-        ressources->add_texture(form.label, form.path);
-        *display = false;
-        form     = {};
-    }
+    form.show(ressources->textures, *ressources);
     ImGui::End();
 }
 
 /* Material */
+void AddMaterialForm::form(Assets<Material>& meshs, Ressources& ressources) {
+    ImGui::InputText("Label", &label);
+    gui_select_asset(ressources.shaders, "Shader", shader);
+    Shader* sh = ressources.shaders.get(shader);
+    if (sh) {
+        ImGui::Text("Shader uniforms:");
+        for (const std::string& sampler : sh->samplers)
+            gui_select_asset(ressources.textures, sampler, uniform_to_texture[sampler]);
+    }
+    ImGui::InputFloat4("Tint", &tint[0]);
+    const char* cull_mode_items[] = {"None", "Back", "Front"};
+    ImGui::ListBox("Cull mode", &cull_mode, cull_mode_items, IM_COUNTOF(cull_mode_items), 4);
+    const char* blend_mode_items[] = {"Opaque", "Alpha", "Additive"};
+    ImGui::ListBox("Blend mode", &blend_mode, blend_mode_items, IM_COUNTOF(blend_mode_items), 4);
+    ImGui::Checkbox("Depth test", &depth_test);
+    ImGui::Checkbox("Depth mask", &depth_mask);
+}
+int AddMaterialForm::add(Assets<Material>& materials, Ressources& ressources) {
+    if (ressources.add_material(label, shader) == -1)
+        return -1;
+    Material* material   = ressources.materials.get(label);
+    material->tint       = glm::vec4(tint[0], tint[1], tint[2], tint[3]);
+    material->cull_mode  = static_cast<CullMode>(cull_mode);
+    material->blend_mode = static_cast<BlendMode>(blend_mode);
+    material->depth_test = depth_test;
+    material->depth_mask = depth_mask;
+    for (const auto& [sampler, texture_label] : uniform_to_texture)
+        material->uniform_to_texture[sampler] = ressources.textures.get(texture_label);
+    return 0;
+}
 void gui_add_material(Ressources* ressources, bool* display) {
     static AddMaterialForm form;
-    ImGui::Begin("Material configuration", display, ImGuiWindowFlags_MenuBar);
-    ImGui::InputText("Label", form.label, IM_COUNTOF(form.label));
+    ImGui::Begin("Material##add", display, ImGuiWindowFlags_MenuBar);
+    ImGui::InputText("Label", &form.label);
     gui_select_asset(ressources->shaders, "Shader", form.shader);
     Shader* sh = ressources->shaders.get(form.shader);
     if (sh) {
@@ -172,17 +265,28 @@ void gui_add_material(Ressources* ressources, bool* display) {
     ImGui::Checkbox("Depth test", &form.depth_test);
     ImGui::Checkbox("Depth mask", &form.depth_mask);
     if (ImGui::Button("Add Material")) {
-        ressources->add_material(form.label, form.shader);
-        Material* material   = ressources->materials.get(form.label);
-        material->tint       = glm::vec4(form.tint[0], form.tint[1], form.tint[2], form.tint[3]);
-        material->cull_mode  = static_cast<CullMode>(form.cull_mode);
-        material->blend_mode = static_cast<BlendMode>(form.blend_mode);
-        material->depth_test = form.depth_test;
-        material->depth_mask = form.depth_mask;
-        for (const auto& [sampler, texture_label] : form.uniform_to_texture)
-            material->uniform_to_texture[sampler] = ressources->textures.get(texture_label);
-        form = {};
+        form.error_msg.clear();
+        if (form.label[0] == '\0')
+            form.error_msg.push_back("Label can't be empty");
+        else if (ressources->shaders.has(form.label))
+            form.error_msg.push_back(std::format("Material with label \"{}\" already exist", form.label));
+        else {
+            if (ressources->add_material(form.label, form.shader) != -1) {
+                Material* material   = ressources->materials.get(form.label);
+                material->tint       = glm::vec4(form.tint[0], form.tint[1], form.tint[2], form.tint[3]);
+                material->cull_mode  = static_cast<CullMode>(form.cull_mode);
+                material->blend_mode = static_cast<BlendMode>(form.blend_mode);
+                material->depth_test = form.depth_test;
+                material->depth_mask = form.depth_mask;
+                for (const auto& [sampler, texture_label] : form.uniform_to_texture)
+                    material->uniform_to_texture[sampler] = ressources->textures.get(texture_label);
+                form     = {};
+                *display = false;
+            } else
+                form.error_msg.push_back("Error while adding the material");
+        }
     }
+    gui_form_display_error(form);
     ImGui::End();
 }
 
@@ -229,9 +333,9 @@ void gui_scene_editor(Scene* scene, bool* display) {
 }
 void gui_add_object(Scene* scene, bool* display) {
     static AddObjectForm form;
-    ImGui::Begin("Object configuration", display, ImGuiWindowFlags_MenuBar);
+    ImGui::Begin("Object##add", display, ImGuiWindowFlags_MenuBar);
     // Label
-    ImGui::InputText("Label", form.label, IM_COUNTOF(form.label));
+    ImGui::InputText("Label", &form.label);
     // Mesh
     gui_select_asset(scene->ressources->meshs, "Object mesh", form.mesh);
     // Shader
@@ -245,7 +349,7 @@ void gui_add_object(Scene* scene, bool* display) {
     static int n = 0;
     if (ImGui::Button("Add")) {
         if (form.label[0] == '\0') {
-            std::snprintf(form.label, IM_COUNTOF(form.label), "object_%d", n);
+            form.label = std::format("object_{}", n);
             n++;
         }
         GLMesh* mesh         = scene->ressources->meshs.get(form.mesh);
@@ -277,4 +381,8 @@ bool gui_edit_object(Scene* scene, Object& object) {
     ImGui::End();
 
     return open;
+}
+void gui_add_instance(Scene* scene, bool* display) {
+}
+void gui_edit_instance(Scene* scene, Instance& instance) {
 }
