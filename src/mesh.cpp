@@ -15,62 +15,22 @@ GLMesh::GLMesh(Geometry3D& geometry) : GLMesh() {
     std::vector<float> vertices_dynamic;
     std::vector<float> vertices_static;
     std::vector<unsigned int> indices;
-    std::vector<glm::vec3> vertex_normals;
 
-    // Fill missing colors
-    auto colors = geometry.colors;
-    while (colors.size() < geometry.points.size())
-        colors.push_back(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
-    // Fil missing UV
-    auto uvs = geometry.uvs;
-    while (uvs.size() < geometry.points.size())
-        uvs.push_back(glm::vec2(0.0));
-    // Get normals
-    vertex_normals = geometry.get_vertex_normals();
-
-    // Build dynamic
-    for (std::size_t i = 0; i < geometry.points.size(); i++) {
-        const glm::vec3& point = geometry.points[i];
-        const glm::vec4& color = colors[i];
-        vertices_dynamic.push_back(point.x);
-        vertices_dynamic.push_back(point.y);
-        vertices_dynamic.push_back(point.z);
-        vertices_dynamic.push_back(vertex_normals[i].x);
-        vertices_dynamic.push_back(vertex_normals[i].y);
-        vertices_dynamic.push_back(vertex_normals[i].z);
-    }
-    // Build static
-    for (std::size_t i = 0; i < geometry.points.size(); i++) {
-        const glm::vec3& point = geometry.points[i];
-        const glm::vec4& color = colors[i];
-        vertices_static.push_back(color.r);
-        vertices_static.push_back(color.g);
-        vertices_static.push_back(color.b);
-        vertices_static.push_back(color.a);
-        vertices_static.push_back(uvs[i].s);
-        vertices_static.push_back(uvs[i].t);
-    }
-
-    // Transform data to be suited for the GPU
-    for (auto const& face : geometry.faces) {
-        for (size_t i = 1; i < face.size() - 1; i++) {
-            indices.push_back(face[0]);
-            indices.push_back(face[i]);
-            indices.push_back(face[i + 1]);
-        }
-    }
+    vertices_dynamic = geometry.getGPU_vertices_dynamic();
+    vertices_static  = geometry.getGPU_vertices_static();
+    indices          = geometry.getGPU_indices();
 
     // Send data to the GPU
     glBindBuffer(GL_ARRAY_BUFFER, VBO_dynamic);
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * vertices_dynamic.size(), vertices_dynamic.data(), GL_DYNAMIC_DRAW);
     glBindVertexArray(VAO);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*) 0);                   // Position
-    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*) (3 * sizeof(float))); // Normals
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*) (3 * sizeof(float))); // Normals
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO_static);
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * vertices_static.size(), vertices_static.data(), GL_STATIC_DRAW);
     glBindVertexArray(VAO);
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*) 0);                   // Color
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*) 0);                   // Color
     glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*) (4 * sizeof(float))); // Texture coord
 
     glEnableVertexAttribArray(0);
@@ -141,18 +101,21 @@ GLMesh::~GLMesh() {
     glDeleteBuffers(1, &VBO_static);
 }
 
-void GLMesh::update(const std::vector<glm::vec3>& points) {
+void GLMesh::update(const std::vector<glm::vec3>& points, const std::vector<glm::vec3>& normals) {
     if (points.size() != this->geometry.points.size())
         return;
     this->geometry.points = points;
-    auto box       = geometry.bounding_box();
-    bbox_min       = box[0];
-    bbox_max       = box[1];
+    auto box              = geometry.bounding_box();
+    bbox_min              = box[0];
+    bbox_max              = box[1];
     std::vector<float> vertices_dynamic;
     std::vector<glm::vec3> vertex_normals;
 
     // Get normals
-    vertex_normals = this->geometry.get_vertex_normals();
+    if (normals.size() != points.size())
+        vertex_normals = this->geometry.get_vertex_normals();
+    else
+        vertex_normals = normals;
 
     // Build dynamic
     for (std::size_t i = 0; i < geometry.points.size(); i++) {
@@ -164,6 +127,7 @@ void GLMesh::update(const std::vector<glm::vec3>& points) {
         vertices_dynamic.push_back(vertex_normals[i].y);
         vertices_dynamic.push_back(vertex_normals[i].z);
     }
+
     // Send data to the GPU
     glBindBuffer(GL_ARRAY_BUFFER, VBO_dynamic);
     glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(float) * vertices_dynamic.size(), vertices_dynamic.data());

@@ -1,5 +1,6 @@
 #include "../include/demo.hpp"
 #include "../include/debug_draw.hpp"
+#include "../include/io.hpp"
 #include <format>
 #include <random>
 
@@ -52,19 +53,17 @@ void load_demo_scene(Scene& scene) {
     scene.add_object("grid", Object(ressources.meshs.get("grid"), ressources.materials.get("kenney_Dark_07")));
     Object* object = scene.get_object("grid");
     object->rest.translate(glm::vec3(0, 3, 0));
-    object->rest.rotate_local(PI / 2.f, glm::vec3(1, 0, 0));
+    object->rest.rotate(PI / 2.f, glm::vec3(1, 0, 0));
 }
-
 
 /* Sphere bounce */
 static void gui_ball_demo_edit(BouncingSphereDemo& demo) {
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + 10.0f),
-                            ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+                            ImGuiCond_Always,
+                            ImVec2(0.5f, 0.0f));
     ImGui::SetNextWindowBgAlpha(0.75f);
-    ImGui::Begin("Demo", nullptr,
-                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
-                 ImGuiWindowFlags_NoSavedSettings);
+    ImGui::Begin("Demo", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
     ImGui::SetNextItemWidth(120);
     ImGui::SliderInt("Balls / s", &demo.bps, 1, 200);
     ImGui::SameLine();
@@ -149,4 +148,158 @@ void BouncingSphereDemo::update(Scene& scene, const Clock& clock) {
             alive.pop_front();
         }
     }
+}
+
+/* Cauldron Demo */
+void CauldronDemo::load(Scene& scene) {
+    Ressources& ressources = *scene.ressources;
+
+    // Color palette
+    glm::vec4 cauldron_color = rgb(43, 38, 52, 255);
+    glm::vec4 water_color    = rgb(92, 196, 104, 255);
+    glm::vec4 spoon_color    = rgb(166, 112, 68, 255);
+    glm::vec4 bubble_color   = rgb(196, 245, 200, 255);
+
+    // Setup scene light
+    scene.lightPosition = glm::vec3(0.0, 1.0, 5.0);
+    scene.lightColor    = rgb(255, 214, 170, 255);
+    scene.ambient       = rgb(40, 32, 58, 255);
+
+    /* Mesh */
+    // Cauldron
+    // Cauldron is a bit offset to the right so I center it using its bounding box
+    Geometry3D cauldron_geo;
+    read_obj("./assets/mesh/cauldron.obj", cauldron_geo);
+    cauldron_geo.center_bounding_box();
+    ressources.add_mesh("cauldron", cauldron_geo);
+    // Compute the normals
+    GLMesh* mesh           = ressources.meshs.get("cauldron");
+    mesh->geometry.normals = mesh->geometry.get_vertex_normals();
+    mesh->update(mesh->geometry.points, mesh->geometry.normals);
+    // Spoon
+    ressources.add_mesh_obj("spoon", "./assets/mesh/spoon.obj");
+    // Compute the normals
+    mesh                   = ressources.meshs.get("cauldron");
+    mesh->geometry.normals = mesh->geometry.get_vertex_normals();
+    mesh->update(mesh->geometry.points, mesh->geometry.normals);
+    // Cylinder
+    Geometry3D cylinder = get_geometry_cylinder(0.1, 1.9, 1, 50);
+    ressources.add_mesh("water", cylinder);
+
+    /* Texture */
+    // Smoke
+    ressources.add_texture("smoke", "./assets/textures/smoke.png");
+
+    /* Object */
+    // Cauldron
+    glm::vec3 center(0.0, 0.0, 0.0);
+    Object cauldron(ressources.meshs.get("cauldron"), ressources.materials.get("default"));
+    cauldron.rest.translate(center);
+    cauldron.tint                         = cauldron_color;
+    cauldron.anim_state.specular_strength = 0.3f;
+    scene.add_object("cauldron", std::move(cauldron));
+    // Cauldron water
+    Object water(ressources.meshs.get("water"), ressources.materials.get("texture_unlit"));
+    water.tint                         = water_color;
+    water.anim_state.specular_strength = 0.0f;
+    water.rest.rotate(PI / 2.f, glm::vec3(1, 0, 0));
+    water.rest.position.y = 1.2;
+    scene.add_object("water", std::move(water));
+    // Spoon
+    Object spoon(ressources.meshs.get("spoon"), ressources.materials.get("default"));
+    spoon.rest.position.x = 0.2;
+    spoon.tint            = spoon_color;
+    scene.add_object("spoon", std::move(spoon));
+
+    /* Particles */
+    // Smoke
+    const int max_smoke_particles = 50;
+    scene.add_billboard("smoke", "smoke", max_smoke_particles);
+    Instance* instance = scene.get_instance("smoke");
+    smoke_emitter.rate = max_smoke_particles / 5.f;
+    smoke_emitter.particles.resize(max_smoke_particles);
+    smoke_emitter.init_modules.push_back(std::make_unique<InitLifetime>(5.0, 7.0));
+    smoke_emitter.init_modules.push_back(std::make_unique<InitPositionCircle>(
+        glm::vec3(center.x, center.y + 2.0, center.z),
+        1.5,
+        PI / 2.f,
+        0,
+        PI / 6));
+    float speed = 1;
+    smoke_emitter.init_modules.push_back(std::make_unique<InitVelocityCircle>(center, speed, speed, glm::vec3(0, 1, 0)));
+    smoke_emitter.init_modules.push_back(std::make_unique<InitAcceleration>(
+        glm::vec3(0.0, 0.0, 0.0),
+        glm::vec3(0.0, 0.0, 0.0)));
+    smoke_emitter.update_modules.push_back(std::make_unique<UpdateGravity>(glm::vec3(0, -1.f, 0)));
+    smoke_emitter.update_modules.push_back(std::make_unique<UpdateColorByLifetime>(glm::vec4(1.0, 1.0, 1.0, 0.5), glm::vec4(1.0, 1.0, 1.0, 0.0)));
+
+    // Bubble
+    const int max_bubble_particles = 30;
+    Geometry3D sphere              = get_geometry_sphere(0.1, 50, 50);
+    Instance bubble_instance(sphere, max_bubble_particles, ressources.materials.get("instance"));
+    bubble_instance.tint = bubble_color;
+    scene.add_instance("bubble", std::move(bubble_instance));
+
+    bubble_emitter.particles.resize(max_bubble_particles);
+    bubble_emitter.rate = max_bubble_particles / 4.f;
+    bubble_emitter.init_modules.push_back(std::make_unique<InitLifetime>(5.0, 5.0));
+    bubble_emitter.init_modules.push_back(std::make_unique<InitPositionCircle>(
+        glm::vec3(center.x, center.y + 1.2, center.z),
+        0.5,
+        PI / 2.f,
+        0,
+        PI / 12,
+        true, // Random
+        true  // Surface
+        ));
+    bubble_emitter.init_modules.push_back(std::make_unique<InitCustom>(
+        [](ParticleData& particles, std::size_t start, std::size_t stop, std::mt19937&) {
+            for (std::size_t i = start; i < stop; i++) {
+                particles.origin[i] = particles.position[i];
+            }
+        }));
+    bubble_emitter.init_modules.push_back(std::make_unique<InitScale>(0.1, 1.5));
+    bubble_emitter.init_modules.push_back(std::make_unique<InitSeed>());
+
+    bubble_emitter.update_modules.push_back(std::make_unique<UpdateCustom>(
+        [](ParticleData& particles, std::size_t start, std::size_t stop, const Clock& clock) {
+            for (std::size_t i = start; i < stop; i++) {
+                particles.origin[i] += (float) clock.dt * glm::vec3(0, 1.5, 0);
+            }
+        }));
+    bubble_emitter.update_modules.push_back(std::make_unique<UpdateRotateAroundOrigin>(
+        0.5,
+        PI / 2.f,
+        0.0,
+        PI));
+
+    // Set the instance pointer after all instance are put into the vector
+    // I should use a vector of unique_ptr
+    bubble_emitter.instance = scene.get_instance("bubble");
+    smoke_emitter.instance  = scene.get_instance("smoke");
+}
+void CauldronDemo::update(Scene& scene, const Clock& clock) {
+    smoke_emitter.update(clock);
+    bubble_emitter.update(clock);
+}
+
+/* Instance Demo */
+void InstanceDemo::load(Scene& scene) {
+    Ressources& ressources = *scene.ressources;
+
+    Geometry3D geo_cauldron;
+    read_obj("./assets/mesh/cauldron.obj", geo_cauldron);
+    geo_cauldron.normals = geo_cauldron.get_vertex_normals();
+    Instance cauldron(geo_cauldron, 15, ressources.materials.get("instance_normal"));
+    int i = 0;
+    for (InstanceObject& state : cauldron.instances) {
+        state.rest.scale_by(0.2);
+        state.rest.rotate(i * PI / 4, glm::vec3(1, 1, 1));
+        state.rest.translate(glm::vec3(2.0 * cos(i * PI / 4), 0, 2.0 * sin(i * PI / 4)));
+        i++;
+    }
+    cauldron.animations.push_back(std::make_unique<RotationAnim>(0.1, glm::vec3(1, 1, 1), 0));
+    scene.add_instance("cauldrons", std::move(cauldron));
+}
+void InstanceDemo::update(Scene& scene, const Clock& clock) {
 }

@@ -45,6 +45,19 @@ void Geometry3D::move(const glm::vec3& offset) {
 void Geometry3D::center(const glm::vec3& center) {
     move(center - centroid());
 }
+void Geometry3D::triangulate() {
+    std::vector<Face> new_faces;
+    for (auto const& face : faces) {
+        if (face.size() == 3)
+            new_faces.push_back(face);
+        for (int i = 1; i < face.size() - 1; i++) {
+            new_faces.push_back({face[0],
+                                 face[i],
+                                 face[i + 1]});
+        }
+    }
+    faces = std::move(new_faces);
+}
 // Remove duplicate points
 void Geometry3D::weld() {
     std::vector<int> remap(points.size());
@@ -151,7 +164,7 @@ void Geometry3D::order_faces() {
     }
 }
 // Assume no duplicate points
-std::vector<glm::vec3> Geometry3D::get_face_normals() {
+std::vector<glm::vec3> Geometry3D::get_face_normals() const {
     std::vector<glm::vec3> normals;
     for (const auto& face : faces) {
         const glm::vec3& p0 = points[face[0]];
@@ -161,7 +174,7 @@ std::vector<glm::vec3> Geometry3D::get_face_normals() {
     }
     return normals;
 }
-std::vector<glm::vec3> Geometry3D::get_vertex_normals() {
+std::vector<glm::vec3> Geometry3D::get_vertex_normals() const {
     std::vector<glm::vec3> face_normals = get_face_normals();
     std::vector<glm::vec3> vertex_normals(points.size(), glm::vec3(0.0));
     // There's surely better way to do this (accumulated mean ? Idk) but for
@@ -189,6 +202,94 @@ void Geometry3D::set_color_normals_circle(float radius, const glm::vec3& center)
         colors.push_back(glm::vec4(normal * 0.5f + 0.5f, 1.0f));
     }
 }
+
+std::vector<float> Geometry3D::getGPU_vertices() const {
+    std::vector<float> vertices;
+    auto filled_colors = colors;
+    while (filled_colors.size() < points.size())
+        filled_colors.push_back(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+    // Fil missing UV
+    auto filled_uvs = uvs;
+    while (filled_uvs.size() < points.size())
+        filled_uvs.push_back(glm::vec2(0.0));
+
+    auto filled_normals = normals.empty() ? get_vertex_normals() : normals;
+    for (std::size_t i = 0; i < points.size(); i++) {
+        const glm::vec3& point  = points[i];
+        const glm::vec3& normal = filled_normals[i];
+        const glm::vec4& color  = filled_colors[i];
+        const glm::vec2& uv     = filled_uvs[i];
+        vertices.push_back(point.x);
+        vertices.push_back(point.y);
+        vertices.push_back(point.z);
+        vertices.push_back(normal.x);
+        vertices.push_back(normal.y);
+        vertices.push_back(normal.z);
+        vertices.push_back(color.r);
+        vertices.push_back(color.g);
+        vertices.push_back(color.b);
+        vertices.push_back(color.a);
+        vertices.push_back(uv.s);
+        vertices.push_back(uv.t);
+    }
+
+    return vertices;
+}
+std::vector<float> Geometry3D::getGPU_vertices_dynamic() const {
+    std::vector<float> vertices_dynamic;
+
+    auto filled_normals = normals.empty() ? get_vertex_normals() : normals;
+    for (std::size_t i = 0; i < points.size(); i++) {
+        const glm::vec3& point  = points[i];
+        const glm::vec3& normal = filled_normals[i];
+        vertices_dynamic.push_back(point.x);
+        vertices_dynamic.push_back(point.y);
+        vertices_dynamic.push_back(point.z);
+        vertices_dynamic.push_back(normal.x);
+        vertices_dynamic.push_back(normal.y);
+        vertices_dynamic.push_back(normal.z);
+    }
+
+    return vertices_dynamic;
+}
+std::vector<float> Geometry3D::getGPU_vertices_static() const {
+    std::vector<float> vertices_static;
+    auto filled_colors = colors;
+    while (filled_colors.size() < points.size())
+        filled_colors.push_back(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+    // Fil missing UV
+    auto filled_uvs = uvs;
+    while (filled_uvs.size() < points.size())
+        filled_uvs.push_back(glm::vec2(0.0));
+
+    auto filled_normals = normals.empty() ? get_vertex_normals() : normals;
+    for (std::size_t i = 0; i < points.size(); i++) {
+        const glm::vec4& color = filled_colors[i];
+        const glm::vec2& uv    = filled_uvs[i];
+        vertices_static.push_back(color.r);
+        vertices_static.push_back(color.g);
+        vertices_static.push_back(color.b);
+        vertices_static.push_back(color.a);
+        vertices_static.push_back(uv.s);
+        vertices_static.push_back(uv.t);
+    }
+
+    return vertices_static;
+}
+std::vector<unsigned int> Geometry3D::getGPU_indices() const {
+    std::vector<unsigned int> indices;
+
+    for (auto const& face : faces) {
+        for (size_t i = 1; i < face.size() - 1; i++) {
+            indices.push_back(face[0]);
+            indices.push_back(face[i]);
+            indices.push_back(face[i + 1]);
+        }
+    }
+
+    return indices;
+}
+
 Geometry3D get_geometry_sphere(float radius, int stacks, int slices) {
     Geometry3D geometry;
     double phi_offset   = PI / (double) stacks;
@@ -363,17 +464,17 @@ Geometry3D get_geometry_cylinder(float len, float radius, int stacks, int slices
             });
         }
     }
-    if(!open) {
+    if (!open) {
         geometry.points.push_back(glm::vec3(0.0, 0.0, len / 2.f));
         geometry.points.push_back(glm::vec3(0.0, 0.0, -len / 2.f));
         // Not sure about the uv but oh well
         geometry.uvs.push_back({0.5f, 0.f});
         geometry.uvs.push_back({0.5f, 1.f});
 
-        int center_front_id = geometry.points.size() - 2;
-        int center_back_id = geometry.points.size() - 1;
+        int center_front_id   = geometry.points.size() - 2;
+        int center_back_id    = geometry.points.size() - 1;
         int back_circle_start = stacks * width;
-        for(int i = 0; i <= slices; i++) {
+        for (int i = 0; i <= slices; i++) {
             // Front
             geometry.faces.push_back({
                 i + 1,
@@ -388,7 +489,6 @@ Geometry3D get_geometry_cylinder(float len, float radius, int stacks, int slices
             });
         }
     }
-
 
     return geometry;
 }

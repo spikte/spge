@@ -9,10 +9,11 @@ Object::Object(GLMesh* mesh, Material* material) : mesh(mesh),
                                                    outline_type(OutlineType::Mask2D),
                                                    display_bounding_box(false) {}
 glm::mat4 Object::get_model_matrix() const {
-    return transform.get_matrix();
+    return anim_state.transform.get_matrix();
 }
 void Object::update(const Clock& clock) {
-    transform = rest;
+    anim_state.transform = rest;
     for (auto& animation : animations)
-        animation->apply(*this, clock.total);
+        animation->apply(anim_state, clock.total);
 }
+

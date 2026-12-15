@@ -85,7 +85,7 @@ int main(void) {
     double end_time     = 0;
     double elapsed_time = 0;
     bool display_imgui;
-    BouncingSphereDemo demo;
+    CauldronDemo demo;
 
     demo.load(scene);
     while (!glfwWindowShouldClose(window)) {

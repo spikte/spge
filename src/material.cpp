@@ -8,11 +8,11 @@ Material::Material(Shader* shader, glm::vec4 tint, CullMode cull_mode, BlendMode
                                                                                                depth_mask(true),
                                                                                                default_texture(nullptr) {}
 void Material::bind() {
-    if(depth_test)
+    if (depth_test)
         glEnable(GL_DEPTH_TEST);
     else
         glDisable(GL_DEPTH_TEST);
-    if(depth_mask)
+    if (depth_mask)
         glDepthMask(GL_TRUE);
     else
         glDepthMask(GL_FALSE);

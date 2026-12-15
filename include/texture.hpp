@@ -6,11 +6,15 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 
+
+float pixel_to_unit(float p, float PPU = 100);
+
 struct Texture {
     unsigned int id;
     int width;
     int height;
     int channels;
+    float PPU;
 
     Texture();
     Texture(int width, int height, const void* pixels);

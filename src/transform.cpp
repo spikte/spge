@@ -15,16 +15,10 @@ glm::mat4 Transform::get_matrix() const {
 void Transform::translate(const glm::vec3& offset) {
     position += offset;
 }
-void Transform::translate_local(const glm::vec3& offset) {
-    position += rotation * offset;
-}
 
 // I have to admit i don't get it yet this quaternion rotation thingy
 void Transform::rotate(float angle, const glm::vec3& axis) {
     rotation = glm::normalize(glm::angleAxis(angle, glm::normalize(axis)) * rotation);
-}
-void Transform::rotate_local(float angle, const glm::vec3& axis) {
-    rotation = glm::normalize(rotation * glm::angleAxis(angle, glm::normalize(axis)));
 }
 
 void Transform::scale_by(const glm::vec3& factor) {

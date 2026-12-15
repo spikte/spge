@@ -1,10 +1,11 @@
 #ifndef OBJECT_HPP
 #define OBJECT_HPP
+
 #include "animation.hpp"
-#include "mesh.hpp"
-#include "transform.hpp"
 #include "material.hpp"
+#include "mesh.hpp"
 #include "time.hpp"
+#include "transform.hpp"
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 #include <memory>
@@ -18,7 +19,7 @@ struct Object {
     Material* material;
     glm::vec4 tint;
     Transform rest;
-    Transform transform;
+    AnimState anim_state;
 
     bool visible;
     bool wireframe;

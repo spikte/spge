@@ -11,7 +11,12 @@ static GLenum channels_to_glenum(int channels) {
     }
     return -1;
 }
-Texture::Texture(): id(0) {
+
+float pixel_to_unit(float p, float PPU) {
+    return p / PPU;
+}
+
+Texture::Texture(): id(0), PPU(100.0) {
 }
 Texture::Texture(int width, int height, const void* pixels) : width(width), height(height), channels(4) {
     glGenTextures(1, &id);
@@ -30,10 +35,14 @@ Texture::Texture(const std::string& path) {
         GLenum format = channels_to_glenum(channels);
         glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, pixels);
         glGenerateMipmap(GL_TEXTURE_2D);
+        stbi_image_free(pixels);
     }
-    else
+    else {
+        width = 0;
+        height = 0;
+        channels = 0;
         std::cout << "Error while loading texture path: " + path + "\n";
-    stbi_image_free(pixels);
+    }
 }
 
 Texture::Texture(Texture&& texture) noexcept : id(texture.id), width(texture.width), height(texture.height), channels(texture.channels) {

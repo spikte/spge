@@ -1,12 +1,12 @@
 #ifndef DEMO_HPP
 #define DEMO_HPP
 
+#include "particle.hpp"
 #include "scene.hpp"
-#include <random>
 #include <deque>
+#include <random>
 
 void load_demo_scene(Scene& scene);
-
 
 struct BouncingSphereDemo {
     std::mt19937 rng;
@@ -18,7 +18,20 @@ struct BouncingSphereDemo {
     float lifetime;
     std::deque<std::pair<double, int>> alive;
 
+    void load(Scene& scene);
+    void update(Scene& scene, const Clock& clock);
+};
 
+struct CauldronDemo {
+    ParticleEmitter smoke_emitter;
+    ParticleEmitter bubble_emitter;
+
+
+    void load(Scene& scene);
+    void update(Scene& scene, const Clock& clock);
+};
+
+struct InstanceDemo {
     void load(Scene& scene);
     void update(Scene& scene, const Clock& clock);
 };

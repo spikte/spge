@@ -31,7 +31,7 @@ struct GLMesh {
 
     void bind_dynamic();
     void bind_static();
-    void update(const std::vector<glm::vec3>& points);
+    void update(const std::vector<glm::vec3>& points, const std::vector<glm::vec3>& normals);
     void draw();
 };
 

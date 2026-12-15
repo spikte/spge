@@ -10,8 +10,6 @@ void Renderer::begin_frame(glm::vec4 clear_color) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 void Renderer::draw_object(const Object& object, const RendererContext& ctx) {
-    if (!object.visible)
-        return;
     if (prev_material != object.material) {
         object.material->bind();
         prev_material = object.material;
@@ -24,12 +22,11 @@ void Renderer::draw_object(const Object& object, const RendererContext& ctx) {
     object.material->shader->set_vec3("uLightPos", ctx.lightPosition);
     object.material->shader->set_vec3("uLightColor", ctx.lightColor);
     object.material->shader->set_vec3("uViewPos", ctx.cameraPosition);
-    object.material->shader->set_float("uSpecularStrength", ctx.specularStrenght);
+    object.material->shader->set_float("uSpecularStrength", object.anim_state.specular_strength);
     glPolygonMode(GL_FRONT_AND_BACK, object.wireframe ? GL_LINE : GL_FILL);
     object.mesh->draw();
 }
-
-void Renderer::draw(const std::vector<Object>& objects, const RendererContext& ctx) {
+void Renderer::draw_objects(const std::vector<Object>& objects, const RendererContext& ctx) {
     std::vector<const Object*> objects_visible;
     for (const Object& object : objects) {
         if (object.visible)
@@ -44,5 +41,38 @@ void Renderer::draw(const std::vector<Object>& objects, const RendererContext& c
     });
     for (const Object* object : objects_visible) {
         draw_object(*object, ctx);
+    }
+}
+void Renderer::draw_instance(const Instance& instance, const RendererContext& ctx) {
+    if (prev_material != instance.material) {
+        instance.material->bind();
+        prev_material = instance.material;
+    }
+    instance.material->shader->set_mat4("uProjection", ctx.projection);
+    instance.material->shader->set_mat4("uView", ctx.view);
+    instance.material->shader->set_vec4("uTint", instance.tint);
+    instance.material->shader->set_vec3("uAmbientLight", ctx.ambient);
+    instance.material->shader->set_vec3("uLightPos", ctx.lightPosition);
+    instance.material->shader->set_vec3("uLightColor", ctx.lightColor);
+    instance.material->shader->set_vec3("uViewPos", ctx.cameraPosition);
+    instance.material->shader->set_float("uSpecularStrength", instance.specular_strength);
+    glPolygonMode(GL_FRONT_AND_BACK, instance.wireframe ? GL_LINE : GL_FILL);
+    instance.draw();
+}
+void Renderer::draw_instances(const std::vector<Instance>& instances, const RendererContext& ctx) {
+    std::vector<const Instance*> instances_visible;
+    for (const Instance& instance : instances) {
+        if (instance.visible)
+            instances_visible.push_back(&instance);
+    }
+    std::sort(instances_visible.begin(), instances_visible.end(), [](const Instance* a, const Instance* b) {
+        bool ta = a->material->blend_mode != BlendMode::Opaque;
+        bool tb = b->material->blend_mode != BlendMode::Opaque;
+        if (ta != tb)
+            return !ta; // opaque first
+        return a->material < b->material;
+    });
+    for (const Instance* instance : instances_visible) {
+        draw_instance(*instance, ctx);
     }
 }

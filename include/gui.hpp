@@ -158,12 +158,13 @@ struct AddObjectForm : Form {
 };
 void gui_add_object(Scene* scene, bool* display);
 bool gui_edit_object(Scene* scene, Object& object);
-struct AddInstanceForm {
-    std::string label     = "";
-    int geometry_selected = 1;
-    std::string material  = "default";
+struct AddInstanceForm : Form {
+    std::string label = "";
+    SelectGeometryForm geometry_form;
+    int n_instance       = 1;
+    std::string material = "instance_default";
 };
 void gui_add_instance(Scene* scene, bool* display);
-void gui_edit_instance(Scene* scene, Instance& instance);
+bool gui_edit_instance(Scene* scene, Instance& instance);
 
 #endif

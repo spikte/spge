@@ -292,9 +292,11 @@ void gui_add_material(Ressources* ressources, bool* display) {
 
 /* Scene */
 void gui_scene_editor(Scene* scene, bool* display) {
-    bool display_imgui                 = true;
-    static bool add_object             = false;
-    static std::string object_selected = "";
+    bool display_imgui                   = true;
+    static bool add_object               = false;
+    static bool add_instance             = false;
+    static std::string object_selected   = "";
+    static std::string instance_selected = "";
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     int gui_width           = std::clamp(0.3 * vp->WorkSize.x, 250.0, 350.0);
@@ -304,7 +306,6 @@ void gui_scene_editor(Scene* scene, bool* display) {
     ImGui::ColorEdit3("Ambient Light", &scene->ambient[0]);
     ImGui::InputFloat3("Light pos", &scene->lightPosition[0]);
     ImGui::ColorEdit3("Light color", &scene->lightColor[0]);
-    ImGui::InputFloat("Specular strenght", &scene->specular_strength);
     ImGui::Checkbox("Debug", &scene->debug);
     ImGui::BeginDisabled(!scene->debug);
     ImGui::Checkbox("Debug on top", &scene->debug_drawer.on_top);
@@ -315,11 +316,27 @@ void gui_scene_editor(Scene* scene, bool* display) {
             if (ImGui::Selectable(label.c_str(), is_selected)) {
                 scene->highlight_object(label);
                 scene->set_camera_target(label);
-                object_selected = label;
+                object_selected   = label;
+                instance_selected = "";
             }
         }
         if (ImGui::Button("Add object")) {
-            add_object = true;
+            add_object   = true;
+            add_instance = false;
+        }
+    }
+    if (ImGui::CollapsingHeader("Instance")) {
+        for (const auto& [label, object] : scene->instances_map) {
+            const bool is_selected = label == instance_selected;
+            if (ImGui::Selectable(label.c_str(), is_selected)) {
+                scene->set_camera_target("ground");
+                instance_selected = label;
+                object_selected   = "";
+            }
+        }
+        if (ImGui::Button("Add instance")) {
+            add_instance = true;
+            add_object   = false;
         }
     }
     ImGui::End();
@@ -330,7 +347,15 @@ void gui_scene_editor(Scene* scene, bool* display) {
         if (object && !gui_edit_object(scene, *object))
             object_selected = "";
     }
+    if (add_instance)
+        gui_add_instance(scene, &add_instance);
+    if (instance_selected != "") {
+        Instance* instance = scene->get_instance(instance_selected);
+        if (instance && !gui_edit_instance(scene, *instance))
+            instance_selected = "";
+    }
 }
+/* Object */
 void gui_add_object(Scene* scene, bool* display) {
     static AddObjectForm form;
     ImGui::Begin("Object##add", display, ImGuiWindowFlags_MenuBar);
@@ -348,12 +373,23 @@ void gui_add_object(Scene* scene, bool* display) {
     ImGui::Checkbox("Outline", &form.outline);
     static int n = 0;
     if (ImGui::Button("Add")) {
-        if (form.label[0] == '\0') {
+        if (form.label == "") {
             form.label = std::format("object_{}", n);
             n++;
         }
-        GLMesh* mesh         = scene->ressources->meshs.get(form.mesh);
-        Material* material   = scene->ressources->materials.get(form.material);
+        GLMesh* mesh       = scene->ressources->meshs.get(form.mesh);
+        Material* material = scene->ressources->materials.get(form.material);
+        // In theory shouldn't happen because we select from existing mesh/material
+        if (mesh == nullptr) {
+            form.error_msg.push_back(std::format("No mesh with label {}", form.mesh));
+            ImGui::End();
+            return;
+        }
+        if (material == nullptr) {
+            form.error_msg.push_back(std::format("No material with label {}", form.material));
+            ImGui::End();
+            return;
+        }
         Object object        = Object(mesh, material);
         object.visible       = form.visible;
         object.wireframe     = form.wireframe;
@@ -363,7 +399,6 @@ void gui_add_object(Scene* scene, bool* display) {
         form     = {};
         *display = false;
     }
-
     ImGui::End();
 }
 bool gui_edit_object(Scene* scene, Object& object) {
@@ -372,6 +407,7 @@ bool gui_edit_object(Scene* scene, Object& object) {
     ImGui::Begin("Object##edit", &open);
     ImGui::InputFloat3("Position", &object.rest.position[0]);
     ImGui::ColorEdit4("Tint", &object.tint[0]);
+    ImGui::InputFloat("Specular strength", &object.anim_state.specular_strength);
     ImGui::Checkbox("Visible", &object.visible);
     ImGui::Checkbox("Wireframe", &object.wireframe);
     ImGui::Checkbox("Outline", &object.outline);
@@ -382,7 +418,49 @@ bool gui_edit_object(Scene* scene, Object& object) {
 
     return open;
 }
+/* Instance */
+// TODO: Need to think about how to do this
+// like maybe some preset of how the instance is setup (on a grid given axes, on a box, in a circle, etc...)
+// Sounds fun to implement and see
 void gui_add_instance(Scene* scene, bool* display) {
+    ImGui::Begin("Instance##add", display, ImGuiWindowFlags_MenuBar);
+    static AddInstanceForm form;
+    ImGui::InputText("Label", &form.label);
+    gui_select_geometry(form.geometry_form);
+    ImGui::InputInt("Number of instance", &form.n_instance);
+    gui_select_asset(scene->ressources->materials, "Material", form.material);
+    static int n = 0;
+    if (ImGui::Button("Add")) {
+        if (form.label == "") {
+            form.label = std::format("instance_{}", n);
+            n++;
+        }
+    }
+    Geometry3D geometry;
+    if (build_geometry_from_form(form.geometry_form, geometry) == -1)
+        form.error_msg.push_back(std::format("Couldn't build the geoemtry"));
+    Material* material = scene->ressources->materials.get(form.material);
+    if (material == nullptr) {
+        form.error_msg.push_back(std::format("No material with label {}", form.material));
+        ImGui::End();
+        return;
+    }
+    Instance instance(geometry, form.n_instance, material);
+    scene->add_instance(form.label, std::move(instance));
+    form     = {};
+    *display = false;
+    ImGui::End();
 }
-void gui_edit_instance(Scene* scene, Instance& instance) {
+bool gui_edit_instance(Scene* scene, Instance& instance) {
+    bool open = true;
+
+    ImGui::Begin("Instance##edit", &open);
+    ImGui::ColorEdit4("Tint", &instance.tint[0]);
+    ImGui::InputFloat("Specular strength", &instance.specular_strength);
+    ImGui::Checkbox("Visible", &instance.visible);
+    ImGui::Checkbox("Wireframe", &instance.wireframe);
+    gui_pick_asset(scene->ressources->materials, "Material", instance.material);
+    ImGui::End();
+
+    return open;
 }
