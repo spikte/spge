@@ -175,7 +175,7 @@ void gui_edit_mesh(Ressources* ressources, GLMesh& mesh) {
         std::printf("Recomputing normals\n");
         mesh.geometry.normals = mesh.geometry.get_vertex_normals();
         std::printf("Updating mesh\n");
-        mesh.update(mesh.geometry.points, mesh.geometry.normals);
+        mesh.update(mesh.geometry.vertices, mesh.geometry.normals);
     }
     ImGui::End();
 }

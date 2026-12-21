@@ -59,8 +59,8 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 }
 
 int main(void) {
-    int width  = 1920;
-    int height = 1080;
+    int width  = 1600;
+    int height = 900;
     //int width  = 800;
     //int height = 600;
     GLFWwindow* window;

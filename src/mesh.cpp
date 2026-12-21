@@ -14,11 +14,10 @@ GLMesh::GLMesh(Geometry3D& geometry) : GLMesh() {
     bbox_max       = box[1];
     std::vector<float> vertices_dynamic;
     std::vector<float> vertices_static;
-    std::vector<unsigned int> indices;
 
-    vertices_dynamic = geometry.getGPU_vertices_dynamic();
-    vertices_static  = geometry.getGPU_vertices_static();
-    indices          = geometry.getGPU_indices();
+    layout           = this->geometry.build_gpu_layout();
+    vertices_dynamic = this->geometry.get_gpu_vertices(layout, GPUA_POSITION | GPUA_NORMAL);
+    vertices_static  = this->geometry.get_gpu_vertices(layout, GPUA_COLOR | GPUA_UV);
 
     // Send data to the GPU
     glBindBuffer(GL_ARRAY_BUFFER, VBO_dynamic);
@@ -39,11 +38,11 @@ GLMesh::GLMesh(Geometry3D& geometry) : GLMesh() {
     glEnableVertexAttribArray(3);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(int) * indices.size(), indices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(int) * layout.indices.size(), layout.indices.data(), GL_STATIC_DRAW);
 
     // Set mesh metadata
-    n_vertices = geometry.points.size();
-    n_indices  = indices.size();
+    n_vertices = this->geometry.vertices.size();
+    n_indices  = layout.indices.size();
 }
 GLMesh::GLMesh(GLMesh&& mesh) noexcept : geometry(mesh.geometry),
                                          bbox_min(mesh.bbox_min),
@@ -101,36 +100,18 @@ GLMesh::~GLMesh() {
     glDeleteBuffers(1, &VBO_static);
 }
 
-void GLMesh::update(const std::vector<glm::vec3>& points, const std::vector<glm::vec3>& normals) {
-    if (points.size() != this->geometry.points.size())
+void GLMesh::update(const std::vector<glm::vec3>& vertices, const std::vector<glm::vec3>& normals) {
+    if (vertices.size() != geometry.vertices.size())
         return;
-    this->geometry.points = points;
-    auto box              = geometry.bounding_box();
-    bbox_min              = box[0];
-    bbox_max              = box[1];
-    std::vector<float> vertices_dynamic;
-    std::vector<glm::vec3> vertex_normals;
+    geometry.vertices = vertices;
+    auto box          = geometry.bounding_box();
+    bbox_min          = box[0];
+    bbox_max          = box[1];
 
-    // Get normals
-    if (normals.size() != points.size())
-        vertex_normals = this->geometry.get_vertex_normals();
-    else
-        vertex_normals = normals;
-
-    // Build dynamic
-    for (std::size_t i = 0; i < geometry.points.size(); i++) {
-        const glm::vec3& point = geometry.points[i];
-        vertices_dynamic.push_back(point.x);
-        vertices_dynamic.push_back(point.y);
-        vertices_dynamic.push_back(point.z);
-        vertices_dynamic.push_back(vertex_normals[i].x);
-        vertices_dynamic.push_back(vertex_normals[i].y);
-        vertices_dynamic.push_back(vertex_normals[i].z);
-    }
-
+    std::vector<float> gpu_vertices = geometry.get_gpu_vertices(layout, GPUA_POSITION | GPUA_NORMAL);
     // Send data to the GPU
     glBindBuffer(GL_ARRAY_BUFFER, VBO_dynamic);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(float) * vertices_dynamic.size(), vertices_dynamic.data());
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(float) * gpu_vertices.size(), gpu_vertices.data());
 }
 void GLMesh::draw() {
     glBindVertexArray(VAO);

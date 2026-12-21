@@ -7,6 +7,7 @@
 
 struct GLMesh {
     Geometry3D geometry;
+    GPULayout layout;
     glm::vec3 bbox_min;
     glm::vec3 bbox_max;
 
@@ -24,14 +25,14 @@ struct GLMesh {
     GLMesh(GLMesh&& mesh) noexcept;
     GLMesh& operator=(GLMesh&& other) noexcept;
     // No copy
-    GLMesh(const GLMesh& mesh) = delete;
+    GLMesh(const GLMesh& mesh)       = delete;
     GLMesh& operator=(GLMesh& other) = delete;
 
     ~GLMesh();
 
     void bind_dynamic();
     void bind_static();
-    void update(const std::vector<glm::vec3>& points, const std::vector<glm::vec3>& normals);
+    void update(const std::vector<glm::vec3>& vertices, const std::vector<glm::vec3>& normals);
     void draw();
 };
 

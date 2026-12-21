@@ -1,9 +1,9 @@
 #ifndef OPENGL_HPP
 #define OPENGL_HPP
 
-#include "../lib/imgui.h"
-#include "../lib/imgui_impl_glfw.h"
-#include "../lib/imgui_impl_opengl3.h"
+#include "../lib/imgui/imgui.h"
+#include "../lib/imgui/imgui_impl_glfw.h"
+#include "../lib/imgui/imgui_impl_opengl3.h"
 #include "glad/glad.h"
 #include "utils.hpp"
 #include <GLFW/glfw3.h>

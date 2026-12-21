@@ -1,8 +1,8 @@
 #ifndef SPGE_GUI_HPP
 #define SPGE_GUI_HPP
 
-#include "../lib/imgui.h"
-#include "../lib/imgui_stdlib.h"
+#include "../lib/imgui/imgui.h"
+#include "../lib/imgui/imgui_stdlib.h"
 #include "scene.hpp"
 #include <format>
 

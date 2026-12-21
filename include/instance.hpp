@@ -17,6 +17,7 @@ struct InstanceObject {
 struct Instance {
     // CPU
     Geometry3D geometry;
+    GPULayout layout;
     std::vector<InstanceObject> instances;
     Material* material;
     glm::vec4 tint;

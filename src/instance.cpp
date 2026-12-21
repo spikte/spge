@@ -20,10 +20,9 @@ Instance::Instance(Geometry3D& geometry, int n, Material* material) : Instance(m
     this->geometry = std::move(geometry);
     auto box       = this->geometry.bounding_box();
     std::vector<float> vertices;
-    std::vector<unsigned int> indices;
 
-    vertices = this->geometry.getGPU_vertices();
-    indices  = this->geometry.getGPU_indices();
+    layout = this->geometry.build_gpu_layout();
+    vertices = this->geometry.get_gpu_vertices(layout);
     instances.resize(n);
     std::vector<float> vertices_transform;
     for (auto const& instance : instances) {
@@ -56,11 +55,11 @@ Instance::Instance(Geometry3D& geometry, int n, Material* material) : Instance(m
         glEnableVertexAttribArray(loc);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(int) * indices.size(), indices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(int) * layout.indices.size(), layout.indices.data(), GL_STATIC_DRAW);
 
     // Set mesh metadata
-    n_vertices = this->geometry.points.size();
-    n_indices  = indices.size();
+    n_vertices = this->geometry.vertices.size();
+    n_indices  = layout.indices.size();
 }
 Instance::Instance(Instance&& other) noexcept : geometry(std::move(other.geometry)),
                                                 instances(std::move(other.instances)),

@@ -175,13 +175,13 @@ void CauldronDemo::load(Scene& scene) {
     // Compute the normals
     GLMesh* mesh           = ressources.meshs.get("cauldron");
     mesh->geometry.normals = mesh->geometry.get_vertex_normals();
-    mesh->update(mesh->geometry.points, mesh->geometry.normals);
+    mesh->update(mesh->geometry.vertices, mesh->geometry.normals);
     // Spoon
     ressources.add_mesh_obj("spoon", "./assets/mesh/spoon.obj");
     // Compute the normals
     mesh                   = ressources.meshs.get("cauldron");
     mesh->geometry.normals = mesh->geometry.get_vertex_normals();
-    mesh->update(mesh->geometry.points, mesh->geometry.normals);
+    mesh->update(mesh->geometry.vertices, mesh->geometry.normals);
     // Cylinder
     Geometry3D cylinder = get_geometry_cylinder(0.1, 1.9, 1, 50);
     ressources.add_mesh("water", cylinder);
