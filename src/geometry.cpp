@@ -59,6 +59,19 @@ void Geometry3D::triangulate() {
     }
     faces = std::move(new_faces);
 }
+int Geometry3D::vertex_degree(std::size_t i) const {
+    int degree = 0;
+    for(const Face& face: faces) {
+        for(const Corner& corner: face) {
+            if(corner.vertex_id == i)
+                degree++;
+        }
+    }
+    return degree;
+}
+int Geometry3D::face_degree(std::size_t i) const {
+    return faces[i].size();
+}
 // Remove duplicate vertices
 void Geometry3D::weld() {
     std::vector<int> remap(vertices.size());

@@ -11,11 +11,13 @@ using namespace Eigen;
 
 using VectorU32 = Matrix<std::uint32_t, Eigen::Dynamic, 1>;
 VectorU32 encode_set(int nv, std::set<std::uint32_t> set);
+
 struct MeshSubset {
     std::set<std::uint32_t> vertices;
     std::set<std::uint32_t> edges;
     std::set<std::uint32_t> faces;
-
+    MeshSubset(std::set<std::uint32_t> vertices={}, std::set<std::uint32_t> edges={}, std::set<std::uint32_t> faces={});
+    bool operator==(const MeshSubset& other) const;
 };
 MeshSubset mesh_subset_diff(const MeshSubset& ms1, const MeshSubset& ms2);
 
@@ -31,9 +33,9 @@ struct SimplicialMesh {
     bool is_valid() const;
     SparseMatrix<std::uint32_t> build_vertex_edge_adjacency_matrix() const;
     SparseMatrix<std::uint32_t> build_face_edge_adjacency_matrix() const;
-    std::vector<std::uint32_t> build_vertex_vector() const;
-    std::vector<std::uint32_t> build_edge_vector() const;
-    std::vector<std::uint32_t> build_face_vector() const;
+    VectorU32 build_vertex_vector(const MeshSubset& subset) const;
+    VectorU32 build_edge_vector(const MeshSubset& subset) const;
+    VectorU32 build_face_vector(const MeshSubset& subset) const;
     MeshSubset star(const MeshSubset& subset) const;
     MeshSubset closure(const MeshSubset& subset) const;
     MeshSubset link(const MeshSubset& subset) const;

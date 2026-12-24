@@ -85,9 +85,9 @@ int main(void) {
     double end_time     = 0;
     double elapsed_time = 0;
     bool display_imgui;
-    CauldronDemo demo;
 
-    demo.load(scene);
+    scene.ressources->add_mesh_obj("bunny", "./assets/mesh/bunny.obj");
+
     while (!glfwWindowShouldClose(window)) {
         start_time = glfwGetTime();
 
@@ -99,7 +99,6 @@ int main(void) {
         gui_clock_editor(global_clock, &display_imgui);
         process_input(window);
         scene.update(global_clock);
-        demo.update(scene, global_clock);
         scene.draw();
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

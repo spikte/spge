@@ -16,4 +16,3 @@ void Object::update(const Clock& clock) {
     for (auto& animation : animations)
         animation->apply(anim_state, clock.total);
 }
-

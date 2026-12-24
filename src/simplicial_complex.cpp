@@ -27,6 +27,12 @@ MeshSubset mesh_subset_diff(const MeshSubset& ms1, const MeshSubset& ms2) {
     return std::move(diff);
 }
 
+
+MeshSubset::MeshSubset(std::set<std::uint32_t> vertices, std::set<std::uint32_t> edges, std::set<std::uint32_t> faces): vertices(vertices), edges(edges), faces(faces) { }
+bool MeshSubset::operator==(const MeshSubset& other) const {
+    return vertices == other.vertices && edges == other.edges && faces == other.faces;
+}
+
 SimplicialMesh::SimplicialMesh(const Geometry3D& geometry) {
     nv = geometry.vertices.size();
     std::unordered_map<std::uint64_t, std::uint32_t> edges_map;
@@ -107,28 +113,19 @@ SparseMatrix<std::uint32_t> SimplicialMesh::build_face_edge_adjacency_matrix() c
     return std::move(M);
 }
 
-std::vector<std::uint32_t> SimplicialMesh::build_vertex_vector() const {
-    std::vector<std::uint32_t> vertex_vector(nv);
-    for (int i = 0; i < nv; i++)
-        vertex_vector[i] = i;
-    return std::move(vertex_vector);
+VectorU32 SimplicialMesh::build_vertex_vector(const MeshSubset& subset) const {
+    return std::move(encode_set(nv, subset.vertices));
 }
-std::vector<std::uint32_t> SimplicialMesh::build_edge_vector() const {
-    std::vector<std::uint32_t> edge_vector(edges.size());
-    for (int i = 0; i < nv; i++)
-        edge_vector[i] = i;
-    return std::move(edge_vector);
+VectorU32 SimplicialMesh::build_edge_vector(const MeshSubset& subset) const {
+    return std::move(encode_set(edges.size(), subset.edges));
 }
-std::vector<std::uint32_t> SimplicialMesh::build_face_vector() const {
-    std::vector<std::uint32_t> face_vector(face_vertices.size());
-    for (int i = 0; i < nv; i++)
-        face_vector[i] = i;
-    return std::move(face_vector);
+VectorU32 SimplicialMesh::build_face_vector(const MeshSubset& subset) const {
+    return std::move(encode_set(face_vertices.size(), subset.faces));
 }
 MeshSubset SimplicialMesh::star(const MeshSubset& subset) const {
     MeshSubset star            = subset;
-    VectorU32 vertices_encoded = encode_set(nv, subset.vertices);
-    VectorU32 edges_encoded    = encode_set(edges.size(), subset.edges);
+    VectorU32 vertices_encoded = build_vertex_vector(subset);
+    VectorU32 edges_encoded    = build_edge_vector(subset);
 
     VectorU32 edge_in_star = A0 * vertices_encoded;
     VectorU32 face_in_star = A1 * edges_encoded + A1 * edge_in_star;
@@ -146,8 +143,8 @@ MeshSubset SimplicialMesh::star(const MeshSubset& subset) const {
 }
 MeshSubset SimplicialMesh::closure(const MeshSubset& subset) const {
     MeshSubset closure      = subset;
-    VectorU32 edges_encoded = encode_set(edges.size(), subset.edges);
-    VectorU32 faces_encoded = encode_set(face_edges.size(), subset.faces);
+    VectorU32 edges_encoded = build_edge_vector(subset);
+    VectorU32 faces_encoded = build_face_vector(subset);
 
     VectorU32 edge_in_closure   = A1.transpose() * faces_encoded + edges_encoded;
     VectorU32 vertex_in_closure = A0.transpose() * edge_in_closure;
@@ -164,7 +161,7 @@ MeshSubset SimplicialMesh::closure(const MeshSubset& subset) const {
 }
 MeshSubset SimplicialMesh::link(const MeshSubset& subset) const {
     // I guess there's maybe faster way to do this than computing each operation
-    return mesh_subset_diff(closure(subset), star(subset));
+    return mesh_subset_diff(closure(star(subset)), star(closure(subset)));
 }
 bool SimplicialMesh::is_complex(const MeshSubset& subset) const {
     for (std::uint32_t face : subset.faces) {

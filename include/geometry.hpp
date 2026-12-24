@@ -49,6 +49,8 @@ struct Geometry3D {
     void move(const glm::vec3& offset);
     void center(const glm::vec3& center);
     void triangulate();
+    int vertex_degree(std::size_t i) const;
+    int face_degree(std::size_t i) const;
     void weld();
 
     std::unordered_map<GraphListEdge, std::vector<int>> get_edge_to_face() const;

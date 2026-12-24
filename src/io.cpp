@@ -91,7 +91,7 @@ int read_poly_ascii(const std::string& filepath, Geometry3D& data) {
     header = true;
     while (std::getline(file, line))
         parse_line_poly_ascii(line, data, &header, order);
-    return 1;
+    return 0;
 }
 
 /* OBJ */
@@ -161,5 +161,5 @@ int read_obj(const std::string& filepath, Geometry3D& geometry) {
                 c.normal_id >= (int) geometry.normals.size() ||
                 c.uv_id >= (int) geometry.uvs.size())
                 return -1;
-    return 1;
+    return 0;
 }
