@@ -10,6 +10,7 @@ struct Ray {
 
     glm::vec3 operator()(float t);
     bool hit_sphere(glm::vec3 center, float radius);
+    bool hit_triangle(glm::vec3 A, glm::vec3 B, glm::vec3 C);
 };
 
 

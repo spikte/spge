@@ -31,6 +31,8 @@ void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
     scene->camera.zoom((float) yoffset);
 }
 void mouse_callback(GLFWwindow* window, double xpos, double ypos) {
+    if (ImGui::GetIO().WantCaptureMouse)
+        return;
     Scene* scene;
 
     scene = static_cast<Scene*>(glfwGetWindowUserPointer(window));
@@ -49,12 +51,28 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
     if (button == GLFW_MOUSE_BUTTON_MIDDLE) {
         if (action == GLFW_PRESS) {
             scene->camera.rotating = true;
-            double xpos;
-            double ypos;
+            double xpos, ypos;
             glfwGetCursorPos(window, &xpos, &ypos);
             scene->camera.last_mouse_pos = {xpos, ypos};
         } else if (action == GLFW_RELEASE)
             scene->camera.rotating = false;
+    }
+    else if(button == GLFW_MOUSE_BUTTON_LEFT) {
+        if(action == GLFW_PRESS) {
+            double xpos, ypos;
+            int width, height;
+            glfwGetCursorPos(window, &xpos, &ypos);
+            glfwGetWindowSize(window, &width, &height);
+
+            double xpos_world = xpos - width / 2.f;
+            double ypos_world = -(ypos - height / 2.f);
+
+            glm::vec3 near(xpos_world, ypos_world, 1);
+            glm::vec3 far(xpos_world, ypos_world, -1);
+            glm::vec3 direction = near - far;
+
+            Ray ray{near, direction};
+        }
     }
 }
 
