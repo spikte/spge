@@ -304,33 +304,72 @@ void gui_scene_editor(Scene* scene, bool* display) {
     ImGui::SetNextWindowPos(ImVec2(vp->WorkSize.x - gui_width, 0), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(gui_width, vp->WorkSize.y), ImGuiCond_Always);
     ImGui::Begin("Scene editor", &display_imgui, _gui_window_flags);
-    ImGui::ColorEdit3("Ambient Light", &scene->ambient[0]);
-    ImGui::InputFloat3("Light pos", &scene->lightPosition[0]);
-    ImGui::ColorEdit3("Light color", &scene->lightColor[0]);
-    ImGui::Checkbox("Debug", &scene->debug);
-    ImGui::BeginDisabled(!scene->debug);
-    ImGui::Checkbox("Axes", &scene->debug_axes);
-    ImGui::Checkbox("Debug on top", &scene->debug_drawer.on_top);
-    const char* modes[] = {"Face", "Edge", "Vertex"};
-    int mode            = static_cast<int>(scene->pick_mode);
-    if (ImGui::Combo("Pick mode", &mode, modes, IM_COUNTOF(modes)))
-        scene->pick_mode = static_cast<Scene::PickMode>(mode);
-    ImGui::Text("Picked: %s", scene->object_picked.c_str());
-    Object* object = scene->get_object(scene->object_picked);
-    if (object) {
-        if (ImGui::Button("Star"))
-            scene->subset_picked = object->mesh->simplicial_mesh.star(scene->subset_picked);
-        if (ImGui::Button("Closure"))
-            scene->subset_picked = object->mesh->simplicial_mesh.closure(scene->subset_picked);
-        if (ImGui::Button("Link"))
-            scene->subset_picked = object->mesh->simplicial_mesh.link(scene->subset_picked);
-        if (ImGui::Button("Boundary"))
-            scene->subset_picked = object->mesh->simplicial_mesh.boundary(scene->subset_picked);
-        ImGui::Text("Is complex: %s", object->mesh->simplicial_mesh.is_complex(scene->subset_picked) ? "true" : "false");
-        ImGui::Text("Is pure complex: %d", object->mesh->simplicial_mesh.is_pure_complex(scene->subset_picked));
+    if (ImGui::CollapsingHeader("Lights", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::ColorEdit3("Ambient Light", &scene->ambient[0]);
+        ImGui::InputFloat3("Light pos", &scene->lightPosition[0]);
+        ImGui::ColorEdit3("Light color", &scene->lightColor[0]);
     }
-    ImGui::EndDisabled();
-    if (ImGui::CollapsingHeader("Object")) {
+    if (ImGui::CollapsingHeader("Debug##collapse")) {
+        ImGui::Checkbox("Debug", &scene->debug);
+        ImGui::BeginDisabled(!scene->debug);
+        ImGui::Checkbox("Axes", &scene->debug_axes);
+        ImGui::Checkbox("Debug on top", &scene->debug_drawer.on_top);
+        ImGui::EndDisabled();
+    }
+    if (ImGui::CollapsingHeader("Simplicial mesh##collapse")) {
+        const char* modes[] = {"Face", "Edge", "Vertex"};
+        int mode            = static_cast<int>(scene->pick_mode);
+        if (ImGui::Combo("Pick mode", &mode, modes, IM_COUNTOF(modes)))
+            scene->pick_mode = static_cast<Scene::PickMode>(mode);
+        ImGui::Text("Picked: %s", scene->object_picked.c_str());
+        Object* object = scene->get_object(scene->object_picked);
+        if (object) {
+            auto& mesh   = object->mesh->simplicial_mesh;
+            auto& picked = scene->subset_picked;
+
+            ImGui::SeparatorText("Operators");
+
+            const float gap = ImGui::GetStyle().ItemSpacing.x;
+            const ImVec2 size((ImGui::GetContentRegionAvail().x - gap) * 0.5f, 0.0f);
+
+            if (ImGui::Button("Star", size))
+                picked = mesh.star(picked);
+            ImGui::SetItemTooltip("All simplices that contain the selection");
+            ImGui::SameLine();
+            if (ImGui::Button("Closure", size))
+                picked = mesh.closure(picked);
+            ImGui::SetItemTooltip("Smallest complex that contains the selection");
+
+            if (ImGui::Button("Link", size))
+                picked = mesh.link(picked);
+            ImGui::SetItemTooltip("Closure of the star minus star of the closure");
+            ImGui::SameLine();
+            if (ImGui::Button("Boundary", size))
+                picked = mesh.boundary(picked);
+            ImGui::SetItemTooltip("Boundary of a pure complex");
+
+            ImGui::SeparatorText("Selection");
+
+            const ImVec4 green(0.40f, 0.85f, 0.45f, 1.0f);
+            const ImVec4 red(0.95f, 0.45f, 0.40f, 1.0f);
+
+            const bool is_complex = mesh.is_complex(picked);
+            ImGui::Text("Complex:");
+            ImGui::SameLine();
+            ImGui::TextColored(is_complex ? green : red, is_complex ? "yes" : "no");
+
+            const int degree = mesh.is_pure_complex(picked);
+            ImGui::Text("Pure complex:");
+            ImGui::SameLine();
+            if (degree >= 0)
+                ImGui::TextColored(green, "yes, degree %d", degree);
+            else
+                ImGui::TextColored(red, "no");
+        } else {
+            ImGui::TextDisabled("Pick an object to edit its mesh");
+        }
+    }
+    if (ImGui::CollapsingHeader("Objects##collapse")) {
         for (const auto& [label, object] : scene->objects_map) {
             const bool is_selected = label == object_selected;
             if (ImGui::Selectable(label.c_str(), is_selected)) {
@@ -345,7 +384,7 @@ void gui_scene_editor(Scene* scene, bool* display) {
             add_instance = false;
         }
     }
-    if (ImGui::CollapsingHeader("Instance")) {
+    if (ImGui::CollapsingHeader("Instances##collapse")) {
         for (const auto& [label, object] : scene->instances_map) {
             const bool is_selected = label == instance_selected;
             if (ImGui::Selectable(label.c_str(), is_selected)) {
@@ -360,6 +399,7 @@ void gui_scene_editor(Scene* scene, bool* display) {
         }
     }
     ImGui::End();
+
     if (add_object)
         gui_add_object(scene, &add_object);
     if (object_selected != "") {
@@ -490,9 +530,15 @@ void switch_demo(UserData* data) {
     delete data->demo;
     data->demo = nullptr;
     switch (data->current_scene) {
-        case 0: data->demo = new BunnyDemo(); break;
-        case 1: data->demo = new BouncingSphereDemo(); break;
-        case 2: data->demo = new CauldronDemo(); break;
+        case 0:
+            data->demo = new BunnyDemo();
+            break;
+        case 1:
+            data->demo = new BouncingSphereDemo();
+            break;
+        case 2:
+            data->demo = new CauldronDemo();
+            break;
     }
     Ressources* ressources = data->scene->ressources;
     int width, height;
