@@ -27,7 +27,7 @@ void iter(UserData* data) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
-    gui_ressources_editor(scene.ressources, display_imgui);
+    //gui_ressources_editor(scene.ressources, display_imgui);
     gui_scene_editor(&scene, display_imgui);
     gui_clock_editor(global_clock, display_imgui);
     gui_demo_select(data);
