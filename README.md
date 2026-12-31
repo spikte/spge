@@ -1,10 +1,10 @@
 # SPGE (Spikte's Graphic Engine)
 
-![](./doc/spge.png)
-
 Personal graphic engine in OpenGL with an ImGui interface.
 
 # Demo
+
+You can access the demos here: [https://spikte.github.io/spge/](https://spikte.github.io/spge/)
 
 ## Bouncing Ball
 
