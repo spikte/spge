@@ -154,7 +154,7 @@ void Instance::update_animation(const Clock& clock) {
     }
 }
 void Instance::update(const Clock& clock) {
-    update_animation(clock);
+    //update_animation(clock);
     update_buffer();
 }
 void Instance::draw() const {

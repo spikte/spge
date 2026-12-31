@@ -1,3 +1,4 @@
+#include "../include/callback.hpp"
 #include "../include/demo.hpp"
 #include "../include/gui.hpp"
 #include "../include/scene.hpp"
@@ -17,65 +18,6 @@
 #include <sstream>
 #include <string>
 
-void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
-    if (width == 0 || height == 0)
-        return;
-    glViewport(0, 0, width, height);
-    Scene* scene         = static_cast<Scene*>(glfwGetWindowUserPointer(window));
-    scene->camera.aspect = (float) width / (float) height;
-}
-void process_input(GLFWwindow* window) {
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, true);
-}
-void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
-    if (ImGui::GetIO().WantCaptureMouse)
-        return;
-    Scene* scene;
-
-    scene = static_cast<Scene*>(glfwGetWindowUserPointer(window));
-    scene->camera.zoom((float) yoffset);
-}
-void mouse_callback(GLFWwindow* window, double xpos, double ypos) {
-    if (ImGui::GetIO().WantCaptureMouse)
-        return;
-    Scene* scene;
-
-    scene = static_cast<Scene*>(glfwGetWindowUserPointer(window));
-    if (!scene->camera.rotating)
-        return;
-    double offset_x = scene->camera.last_mouse_pos.x - xpos;
-    double offset_y = scene->camera.last_mouse_pos.y - ypos;
-    scene->camera.rotate(0.01 * offset_x, 0.01 * offset_y);
-    scene->camera.last_mouse_pos.x = xpos;
-    scene->camera.last_mouse_pos.y = ypos;
-}
-void mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
-    Scene* scene;
-
-    scene = static_cast<Scene*>(glfwGetWindowUserPointer(window));
-    if (button == GLFW_MOUSE_BUTTON_RIGHT) {
-        if (action == GLFW_PRESS) {
-            scene->camera.rotating = true;
-            double xpos, ypos;
-            glfwGetCursorPos(window, &xpos, &ypos);
-            scene->camera.last_mouse_pos = {xpos, ypos};
-        } else if (action == GLFW_RELEASE)
-            scene->camera.rotating = false;
-    } else if (button == GLFW_MOUSE_BUTTON_LEFT) {
-        if (action == GLFW_PRESS && !ImGui::GetIO().WantCaptureMouse) {
-            scene->pick(window);
-        }
-    }
-}
-
-struct UserData {
-    GLFWwindow* window;
-    Scene* scene;
-    Clock* global_clock;
-    bool display_imgui = true;
-    double last_time   = 0;
-};
 void iter(UserData* data) {
     GLFWwindow* window  = data->window;
     Scene& scene        = *data->scene;
@@ -88,7 +30,9 @@ void iter(UserData* data) {
     gui_ressources_editor(scene.ressources, display_imgui);
     gui_scene_editor(&scene, display_imgui);
     gui_clock_editor(global_clock, display_imgui);
+    gui_demo_select(data);
     process_input(window);
+    data->demo->update(scene, global_clock);
     scene.update(global_clock);
     scene.draw();
     ImGui::Render();
@@ -127,6 +71,8 @@ int main(void) {
     data->window           = window;
     data->scene            = scene;
     data->global_clock     = global_clock;
+    data->demo             = new BunnyDemo();
+    data->demo->load(*data->scene);
 
     // Set callback
     glfwSetWindowUserPointer(window, scene);
@@ -136,7 +82,6 @@ int main(void) {
     glfwSetMouseButtonCallback(window, mouse_button_callback);
     imgui_init(window, width, height);
 
-    scene->ressources->add_mesh_obj("bunny", "./assets/mesh/bunny.obj");
     data->last_time = glfwGetTime();
 #ifdef __EMSCRIPTEN__
     emscripten_request_animation_frame_loop(web_iter, data);

@@ -44,12 +44,13 @@ obj/test/%.o: test/%.cpp
 # WEB
 WEB_DIR    = build-web
 WEB_FLAGS  = -std=c++20 -O2
-WEB_ASSETS = $(shell find assets/shaders -type f) $(shell find assets/mesh -type f)
+WEB_ASSETS = $(shell find assets/shaders -type f) $(shell find assets/mesh -type f) $(shell find assets/textures -type f)
 WEB_LINK   = -O2 -sUSE_GLFW=3 \
              -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 \
              -sINITIAL_MEMORY=256MB -sSTACK_SIZE=1MB \
              --preload-file assets/shaders \
-             --preload-file assets/mesh
+             --preload-file assets/mesh \
+			 --preload-file assets/textures
 
 WEB_SRCS_C = $(filter-out %glad.c,$(SRCS_C))
 

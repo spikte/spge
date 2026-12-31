@@ -17,6 +17,8 @@ struct GLMesh {
     unsigned int VBO_static;
     unsigned int VAO;
     unsigned int EBO;
+    unsigned int EBO_wireframe;
+    std::size_t n_line_indices = 0;
 
     std::size_t n_vertices;
     std::size_t n_indices;
@@ -36,6 +38,7 @@ struct GLMesh {
     void bind_static();
     void update(const std::vector<glm::vec3>& vertices, const std::vector<glm::vec3>& normals);
     void draw();
+    void draw_wireframe();
 };
 
 #endif

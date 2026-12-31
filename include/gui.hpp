@@ -4,6 +4,7 @@
 #include "../lib/imgui/imgui.h"
 #include "../lib/imgui/imgui_stdlib.h"
 #include "scene.hpp"
+#include "callback.hpp"
 #include <format>
 
 /* Form */
@@ -166,5 +167,20 @@ struct AddInstanceForm : Form {
 };
 void gui_add_instance(Scene* scene, bool* display);
 bool gui_edit_instance(Scene* scene, Instance& instance);
+
+
+/* Demo */
+struct Demo;
+struct UserData {
+    GLFWwindow* window;
+    Scene* scene;
+    Demo* demo;
+    int current_scene;
+    Clock* global_clock;
+    bool display_imgui = true;
+    double last_time   = 0;
+};
+void switch_demo(UserData* data);
+void gui_demo_select(UserData* data);
 
 #endif

@@ -8,7 +8,18 @@
 
 void load_demo_scene(Scene& scene);
 
-struct BouncingSphereDemo {
+struct Demo {
+    virtual void load(Scene& scene) = 0;
+    virtual void update(Scene& scene, const Clock& clock) = 0;
+    virtual ~Demo() = default;
+};
+
+struct BunnyDemo: Demo {
+    void load(Scene& scene);
+    void update(Scene& scene, const Clock& clock);
+};
+
+struct BouncingSphereDemo: Demo {
     std::mt19937 rng;
     int nsphere;
     int bps;
@@ -22,7 +33,7 @@ struct BouncingSphereDemo {
     void update(Scene& scene, const Clock& clock);
 };
 
-struct CauldronDemo {
+struct CauldronDemo: Demo {
     ParticleEmitter smoke_emitter;
     ParticleEmitter bubble_emitter;
 
@@ -31,7 +42,7 @@ struct CauldronDemo {
     void update(Scene& scene, const Clock& clock);
 };
 
-struct InstanceDemo {
+struct InstanceDemo: Demo {
     void load(Scene& scene);
     void update(Scene& scene, const Clock& clock);
 };

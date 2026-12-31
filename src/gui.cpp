@@ -1,4 +1,5 @@
 #include "../include/gui.hpp"
+#include "../include/demo.hpp"
 #include "../include/io.hpp"
 #include <filesystem>
 
@@ -482,4 +483,36 @@ bool gui_edit_instance(Scene* scene, Instance& instance) {
     ImGui::End();
 
     return open;
+}
+
+/* Switch demo */
+void switch_demo(UserData* data) {
+    delete data->demo;
+    data->demo = nullptr;
+    switch (data->current_scene) {
+        case 0: data->demo = new BunnyDemo(); break;
+        case 1: data->demo = new BouncingSphereDemo(); break;
+        case 2: data->demo = new CauldronDemo(); break;
+    }
+    Ressources* ressources = data->scene->ressources;
+    int width, height;
+    glfwGetFramebufferSize(data->window, &width, &height);
+
+    delete data->scene;
+    ressources->materials.remove("smoke"); // recreated by add_billboard
+    data->scene = new Scene(ressources, width, height);
+    glfwSetWindowUserPointer(data->window, data->scene);
+    data->demo->load(*data->scene);
+}
+void gui_demo_select(UserData* data) {
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImVec2 anchor(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + 10.0f);
+    ImGui::SetNextWindowPos(anchor, ImGuiCond_Always, ImVec2(0.5f, 0.0f)); // Top center
+    ImGui::Begin("Demo selection", nullptr, _gui_window_flags);
+
+    const char* demos[] = {"Bunny", "Bouncing balls", "Cauldron"};
+    ImGui::SetNextItemWidth(180);
+    if (ImGui::Combo("Pick demo", &data->current_scene, demos, IM_COUNTOF(demos)))
+        switch_demo(data);
+    ImGui::End();
 }

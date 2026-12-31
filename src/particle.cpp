@@ -163,7 +163,7 @@ void InitScale::init(ParticleData& particles, std::size_t start, std::size_t sto
 }
 InitSeed::InitSeed() {}
 void InitSeed::init(ParticleData& particles, std::size_t start, std::size_t stop, std::mt19937& rng) {
-    for(std::size_t i = start; i < stop; i++)
+    for (std::size_t i = start; i < stop; i++)
         particles.seed[i] = std::uniform_real_distribution<float>(0, 1.0)(rng);
 }
 

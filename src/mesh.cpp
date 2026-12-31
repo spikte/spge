@@ -6,6 +6,7 @@ GLMesh::GLMesh() : bbox_min(0.0), bbox_max(0.0) {
     glGenBuffers(1, &VBO_static);
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &EBO);
+    glGenBuffers(1, &EBO_wireframe);
 }
 GLMesh::GLMesh(Geometry3D& geometry) : GLMesh() {
     simplicial_mesh = SimplicialMesh(geometry);
@@ -38,6 +39,19 @@ GLMesh::GLMesh(Geometry3D& geometry) : GLMesh() {
     glEnableVertexAttribArray(2);
     glEnableVertexAttribArray(3);
 
+    // Wireframe
+    std::vector<unsigned int> lines;
+    lines.reserve(layout.indices.size() * 2);
+    for (std::size_t i = 0; i + 2 < layout.indices.size(); i += 3) {
+        unsigned int a = layout.indices[i];
+        unsigned int b = layout.indices[i + 1];
+        unsigned int c = layout.indices[i + 2];
+        lines.insert(lines.end(), {a, b, b, c, c, a});
+    }
+    n_line_indices = lines.size();
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO_wireframe);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * lines.size(), lines.data(), GL_STATIC_DRAW);
+
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(int) * layout.indices.size(), layout.indices.data(), GL_STATIC_DRAW);
 
@@ -52,17 +66,21 @@ GLMesh::GLMesh(GLMesh&& mesh) noexcept : geometry(mesh.geometry),
                                          VBO_static(mesh.VBO_static),
                                          VAO(mesh.VAO),
                                          EBO(mesh.EBO),
+                                         EBO_wireframe(mesh.EBO_wireframe),
+                                         n_line_indices(mesh.n_line_indices),
                                          n_vertices(mesh.n_vertices),
                                          n_indices(mesh.n_indices) {
-    mesh.geometry    = {};
-    mesh.bbox_min    = {};
-    mesh.bbox_max    = {};
-    mesh.VBO_dynamic = 0;
-    mesh.VBO_static  = 0;
-    mesh.VAO         = 0;
-    mesh.EBO         = 0;
-    mesh.n_vertices  = 0;
-    mesh.n_indices   = 0;
+    mesh.geometry       = {};
+    mesh.bbox_min       = {};
+    mesh.bbox_max       = {};
+    mesh.VBO_dynamic    = 0;
+    mesh.VBO_static     = 0;
+    mesh.VAO            = 0;
+    mesh.EBO            = 0;
+    mesh.EBO_wireframe  = 0;
+    mesh.n_line_indices = 0;
+    mesh.n_vertices     = 0;
+    mesh.n_indices      = 0;
 }
 GLMesh& GLMesh::operator=(GLMesh&& other) noexcept {
     if (this != &other) {
@@ -74,6 +92,8 @@ GLMesh& GLMesh::operator=(GLMesh&& other) noexcept {
             glDeleteVertexArrays(1, &VAO);
         if (EBO != 0)
             glDeleteBuffers(1, &EBO);
+        if (EBO_wireframe != 0)
+            glDeleteBuffers(1, &EBO_wireframe);
         geometry          = std::move(other.geometry);
         bbox_min          = other.bbox_min;
         bbox_max          = other.bbox_max;
@@ -81,6 +101,8 @@ GLMesh& GLMesh::operator=(GLMesh&& other) noexcept {
         VBO_static        = other.VBO_static;
         VAO               = other.VAO;
         EBO               = other.EBO;
+        EBO_wireframe     = other.EBO_wireframe;
+        n_line_indices    = other.n_line_indices;
         n_vertices        = other.n_vertices;
         n_indices         = other.n_indices;
         other.geometry    = {};
@@ -96,6 +118,7 @@ GLMesh& GLMesh::operator=(GLMesh&& other) noexcept {
 
 GLMesh::~GLMesh() {
     glDeleteBuffers(1, &EBO);
+    glDeleteBuffers(1, &EBO_wireframe);
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &VBO_dynamic);
     glDeleteBuffers(1, &VBO_static);
@@ -117,4 +140,10 @@ void GLMesh::update(const std::vector<glm::vec3>& vertices, const std::vector<gl
 void GLMesh::draw() {
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, n_indices, GL_UNSIGNED_INT, 0);
+}
+void GLMesh::draw_wireframe() {
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO_wireframe);
+    glDrawElements(GL_LINES, n_line_indices, GL_UNSIGNED_INT, 0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 }

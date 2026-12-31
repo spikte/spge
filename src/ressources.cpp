@@ -5,7 +5,7 @@
 Ressources::Ressources() {
     // Default shaders
     add_shader("default", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/default.shader");
-    add_shader("noproj", "./assets/shaders/vertex/noproj.shader", "./assets/shaders/fragment/texture_unlit.shader");
+    add_shader("noproj", "./assets/shaders/vertex/noproj.shader", "./assets/shaders/fragment/background.shader");
     add_shader("normal", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/normals.shader");
     add_shader("texture", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/texture.shader");
     add_shader("texture_unlit", "./assets/shaders/vertex/default.shader", "./assets/shaders/fragment/texture_unlit.shader");

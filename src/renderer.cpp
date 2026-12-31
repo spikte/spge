@@ -39,16 +39,20 @@ void Renderer::draw_object(const Object& object, const RendererContext& ctx) {
     }
     object.mesh->draw();
     glDisable(GL_POLYGON_OFFSET_FILL);
-
-#ifndef __EMSCRIPTEN__
-    // Line pass
-    if (object.wireframe) {
+    if(object.wireframe) {
         object.material->shader->set_vec4("uTint", glm::vec4(0.0, 0.0, 0.0, 1.0));
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        object.mesh->draw();
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        object.mesh->draw_wireframe();
     }
-#endif
+
+//#ifndef __EMSCRIPTEN__
+//    // Line pass
+//    if (object.wireframe) {
+//        object.material->shader->set_vec4("uTint", glm::vec4(0.0, 0.0, 0.0, 1.0));
+//        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+//        object.mesh->draw();
+//        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+//    }
+//#endif
 }
 void Renderer::draw_objects(const std::vector<Object>& objects, const RendererContext& ctx) {
     std::vector<const Object*> objects_visible;

@@ -56,18 +56,24 @@ void load_demo_scene(Scene& scene) {
     object->rest.rotate(PI / 2.f, glm::vec3(1, 0, 0));
 }
 
+/* Bunny Demo */
+void BunnyDemo::load(Scene& scene) {
+    Ressources& ressources = *scene.ressources;
+    ressources.add_mesh_obj("bunny", "./assets/mesh/bunny.obj");
+    Object bunny    = Object(ressources.meshs.get("bunny"), ressources.materials.get("default"));
+    bunny.wireframe = true;
+    scene.add_object("bunny", std::move(bunny));
+}
+void BunnyDemo::update(Scene& scene, const Clock& clock) {
+}
+
 /* Sphere bounce */
 static void gui_ball_demo_edit(BouncingSphereDemo& demo) {
-    const ImGuiViewport* vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + 10.0f),
-                            ImGuiCond_Always,
-                            ImVec2(0.5f, 0.0f));
-    ImGui::SetNextWindowBgAlpha(0.75f);
-    ImGui::Begin("Demo", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-    ImGui::SetNextItemWidth(120);
+    ImGui::Begin("Demo selection");
+    ImGui::Separator();
+    ImGui::SetNextItemWidth(180);
     ImGui::SliderInt("Balls / s", &demo.bps, 1, 200);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(120);
+    ImGui::SetNextItemWidth(180);
     ImGui::SliderFloat("Lifetime", &demo.lifetime, 1.0f, 30.0f, "%.0f s");
     ImGui::End();
 }
