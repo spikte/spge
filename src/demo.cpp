@@ -59,6 +59,8 @@ void load_demo_scene(Scene& scene) {
 /* Bunny Demo */
 void BunnyDemo::load(Scene& scene) {
     Ressources& ressources = *scene.ressources;
+    scene.debug = true;
+    scene.debug_axes = false;
     ressources.add_mesh_obj("bunny", "./assets/mesh/bunny.obj");
     Object bunny    = Object(ressources.meshs.get("bunny"), ressources.materials.get("default"));
     bunny.wireframe = true;
