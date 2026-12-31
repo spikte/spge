@@ -10,7 +10,7 @@ Also use it to implement the assignments of:
 
 Try it in your browser: **https://spikte.github.io/spge/**
 
-It works better on Chrome. There are still some bugs, so if you get stuck, reload the page.
+It works better on Chrome.
 
 Controls:
 - Right click + drag: rotate
