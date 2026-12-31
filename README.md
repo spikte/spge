@@ -1,16 +1,51 @@
 # SPGE (Spikte's Graphic Engine)
 
-Personal graphic engine in OpenGL with an ImGui interface.
+A small 3D engine I'm writing from scratch in C++ and OpenGL, with an ImGui interface.
 
-# Demo
+Also use it to implement the assignments of:
+* Keenan Crane's [Discrete Differential Geometry course](https://brickisland.net/DDGSpring2022/).
+* Damien Rhomer's [Computer Animation course](https://graphicscomputing.fr/course/2023_2024/inf585/)
 
-You can access the demos here: [https://spikte.github.io/spge/](https://spikte.github.io/spge/) (works better on chrome)
-It still has a lot of rough edge case that needs fixing so if you're stuck in a bug just reload the page.
+## Demo
 
-## Bouncing Ball
+Try it in your browser: **https://spikte.github.io/spge/**
 
-![](./doc/bouncing_ball_demo.png)
+It works better on Chrome. There are still some bugs, so if you get stuck, reload the page.
 
-## Cauldron
+Controls:
+- Right click + drag: rotate
+- Scroll: zoom
+- Left click: select a face, edge or vertex
 
-![](./doc/cauldron_demo.png)
+### Bunny
+
+Select parts of the mesh, then apply the star, closure, link or boundary operators.
+
+![Bunny demo](./doc/bunny_demo.png)
+
+### Bouncing balls
+
+![Bouncing balls demo](./doc/bouncing_ball_demo.png)
+
+### Cauldron
+
+Smoke and bubbles made with the particle system.
+
+![Cauldron demo](./doc/cauldron_demo.png)
+
+## Build
+
+You need a C++20 compiler, `make` and GLFW.
+
+```bash
+make
+./bin/spge
+```
+
+For the web version, you need [Emscripten](https://emscripten.org/):
+
+```bash
+make serve
+```
+
+Then open http://localhost:8000.
