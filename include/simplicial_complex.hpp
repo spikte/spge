@@ -7,7 +7,9 @@
 #include <set>
 #include <vector>
 
-using namespace Eigen;
+using Eigen::Matrix;
+using Eigen::SparseMatrix;
+using Eigen::Triplet;
 
 using VectorU32 = Matrix<std::uint32_t, Eigen::Dynamic, 1>;
 VectorU32 encode_set(int nv, std::set<std::uint32_t> set);
@@ -29,6 +31,7 @@ struct SimplicialMesh {
     SparseMatrix<std::uint32_t> A0;
     SparseMatrix<std::uint32_t> A1;
 
+    SimplicialMesh();
     SimplicialMesh(const Geometry3D& geometry);
     bool is_valid() const;
     SparseMatrix<std::uint32_t> build_vertex_edge_adjacency_matrix() const;

@@ -2,11 +2,13 @@
 #define MESH_HPP
 
 #include "geometry.hpp"
-#include "glad/glad.h"
+#include "gl.hpp"
+#include "simplicial_complex.hpp"
 #include <GLFW/glfw3.h>
 
 struct GLMesh {
     Geometry3D geometry;
+    SimplicialMesh simplicial_mesh;
     GPULayout layout;
     glm::vec3 bbox_min;
     glm::vec3 bbox_max;

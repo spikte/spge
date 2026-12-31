@@ -1,14 +1,24 @@
 #include "../include/shader.hpp"
+#include "../include/utils.hpp"
 #include <stdexcept>
 #include <utility>
-#include "../include/utils.hpp"
+
+#ifdef __EMSCRIPTEN__
+static const char* SHADER_HEADER = "#version 300 es\n"
+                                   "precision highp float;\n"
+                                   "precision highp int;\n"
+                                   "#line 1\n";
+#else
+static const char* SHADER_HEADER = "#version 330 core\n"
+                                   "#line 1\n";
+#endif
 
 static unsigned int compile_shader(GLenum type, const std::string& path) {
-    std::string code   = read_file(path);
-    const char* source = code.c_str();
+    std::string code      = read_file(path);
+    const char* sources[] = {SHADER_HEADER, code.c_str()};
 
     unsigned int shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, NULL);
+    glShaderSource(shader, 2, sources, NULL);
     glCompileShader(shader);
 
     int success;
@@ -17,6 +27,7 @@ static unsigned int compile_shader(GLenum type, const std::string& path) {
         char log[1024];
         glGetShaderInfoLog(shader, sizeof(log), NULL, log);
         glDeleteShader(shader);
+        std::fprintf(stderr, "%s\n", log); // So the web can also get the error message
         throw std::runtime_error("Shader compile error (" + path + "):\n" + log);
     }
     return shader;
@@ -75,7 +86,7 @@ Shader& Shader::operator=(Shader&& other) noexcept {
             glDeleteProgram(id);
         id        = other.id;
         locations = std::move(other.locations);
-        samplers = std::move(other.samplers);
+        samplers  = std::move(other.samplers);
         other.id  = 0;
     }
     return *this;

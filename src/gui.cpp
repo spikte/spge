@@ -308,7 +308,26 @@ void gui_scene_editor(Scene* scene, bool* display) {
     ImGui::ColorEdit3("Light color", &scene->lightColor[0]);
     ImGui::Checkbox("Debug", &scene->debug);
     ImGui::BeginDisabled(!scene->debug);
+    ImGui::Checkbox("Axes", &scene->debug_axes);
     ImGui::Checkbox("Debug on top", &scene->debug_drawer.on_top);
+    const char* modes[] = {"Face", "Edge", "Vertex"};
+    int mode            = static_cast<int>(scene->pick_mode);
+    if (ImGui::Combo("Pick mode", &mode, modes, IM_COUNTOF(modes)))
+        scene->pick_mode = static_cast<Scene::PickMode>(mode);
+    ImGui::Text("Picked: %s", scene->object_picked.c_str());
+    Object* object = scene->get_object(scene->object_picked);
+    if (object) {
+        if (ImGui::Button("Star"))
+            scene->subset_picked = object->mesh->simplicial_mesh.star(scene->subset_picked);
+        if (ImGui::Button("Closure"))
+            scene->subset_picked = object->mesh->simplicial_mesh.closure(scene->subset_picked);
+        if (ImGui::Button("Link"))
+            scene->subset_picked = object->mesh->simplicial_mesh.link(scene->subset_picked);
+        if (ImGui::Button("Boundary"))
+            scene->subset_picked = object->mesh->simplicial_mesh.boundary(scene->subset_picked);
+        ImGui::Text("Is complex: %s", object->mesh->simplicial_mesh.is_complex(scene->subset_picked) ? "true" : "false");
+        ImGui::Text("Is pure complex: %d", object->mesh->simplicial_mesh.is_pure_complex(scene->subset_picked));
+    }
     ImGui::EndDisabled();
     if (ImGui::CollapsingHeader("Object")) {
         for (const auto& [label, object] : scene->objects_map) {

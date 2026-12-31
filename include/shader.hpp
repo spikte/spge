@@ -1,12 +1,13 @@
 #ifndef SHADER_HPP
 #define SHADER_HPP
 
-#include "glad/glad.h"
+#include "gl.hpp"
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 #include <string>
 #include <unordered_map>
 #include <vector>
+
 
 struct Shader {
     unsigned int id = 0;

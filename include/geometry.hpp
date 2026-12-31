@@ -65,6 +65,8 @@ struct Geometry3D {
 
     GPULayout build_gpu_layout() const;
     std::vector<float> get_gpu_vertices(const GPULayout& layout, std::uint8_t attribute = 0x0F) const;
+
+    bool get_face_hit(const Ray& ray, int &face, int& edge, int& vertex, float &t) const;
 };
 Geometry3D get_geometry_background(std::vector<glm::vec4> colors);
 Geometry3D get_geometry_sphere(float radius, int stacks, int slices);

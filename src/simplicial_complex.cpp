@@ -33,6 +33,7 @@ bool MeshSubset::operator==(const MeshSubset& other) const {
     return vertices == other.vertices && edges == other.edges && faces == other.faces;
 }
 
+SimplicialMesh::SimplicialMesh() {}
 SimplicialMesh::SimplicialMesh(const Geometry3D& geometry) {
     nv = geometry.vertices.size();
     std::unordered_map<std::uint64_t, std::uint32_t> edges_map;

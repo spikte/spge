@@ -1,4 +1,3 @@
-#version 330 core
 out vec4 FragColor;
 
 in vec4 fColor;
@@ -22,7 +21,7 @@ void main()
     vec3 diffuse = diff * uLightColor;
     vec3 viewDir = normalize(uViewPos - fFragPos);
     vec3 reflectDir = reflect(-lightDir, norm);
-    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
+    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
     vec3 specular = uSpecularStrength * spec * uLightColor;
     vec4 albedo = uTint * fColor * texture(uTexture, fTextCoords);
     vec3 color = albedo.rgb * (uAmbientLight + diffuse) + specular;

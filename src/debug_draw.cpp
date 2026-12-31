@@ -5,7 +5,9 @@ DebugDrawer::DebugDrawer() : shader("./assets/shaders/vertex/debug.shader",
                              on_top(true) {
     glGenBuffers(1, &VBO);
     glGenVertexArrays(1, &VAO);
+#ifndef __EMSCRIPTEN__
     glEnable(GL_PROGRAM_POINT_SIZE);
+#endif
 }
 DebugDrawer::~DebugDrawer() {
     glDeleteBuffers(1, &VBO);
@@ -38,12 +40,45 @@ void DebugDrawer::box(glm::vec3 min, glm::vec3 max, glm::mat4 transform, glm::ve
             if (!(i & bit))
                 line(c[i], c[i | bit], color);
 }
+void DebugDrawer::triangle(glm::vec3 p1, glm::vec3 p2, glm::vec3 p3, glm::vec4 color) {
+    triangles.push_back({
+        {p1, color},
+        {p2, color},
+        {p3, color},
+    });
+}
 void DebugDrawer::bind() {
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBindVertexArray(VAO);
 }
 void DebugDrawer::update() {
     std::vector<float> vertices;
+    for (const auto& triangle : triangles) {
+        vertices.push_back(triangle.p1.p.x);
+        vertices.push_back(triangle.p1.p.y);
+        vertices.push_back(triangle.p1.p.z);
+        vertices.push_back(triangle.p1.color.r);
+        vertices.push_back(triangle.p1.color.g);
+        vertices.push_back(triangle.p1.color.b);
+        vertices.push_back(triangle.p1.color.a);
+
+        vertices.push_back(triangle.p2.p.x);
+        vertices.push_back(triangle.p2.p.y);
+        vertices.push_back(triangle.p2.p.z);
+        vertices.push_back(triangle.p2.color.r);
+        vertices.push_back(triangle.p2.color.g);
+        vertices.push_back(triangle.p2.color.b);
+        vertices.push_back(triangle.p2.color.a);
+
+        vertices.push_back(triangle.p3.p.x);
+        vertices.push_back(triangle.p3.p.y);
+        vertices.push_back(triangle.p3.p.z);
+        vertices.push_back(triangle.p3.color.r);
+        vertices.push_back(triangle.p3.color.g);
+        vertices.push_back(triangle.p3.color.b);
+        vertices.push_back(triangle.p3.color.a);
+    }
+    triangle_vertices_count = triangles.size() * 3;
     for (const auto& line : lines) {
         vertices.push_back(line.p1.x);
         vertices.push_back(line.p1.y);
@@ -61,7 +96,7 @@ void DebugDrawer::update() {
         vertices.push_back(line.color.b);
         vertices.push_back(line.color.a);
     }
-    line_vertices_count = vertices.size() / 7;
+    line_vertices_count = lines.size() * 2;
     for (const auto& p : points) {
         vertices.push_back(p.p.x);
         vertices.push_back(p.p.y);
@@ -71,11 +106,11 @@ void DebugDrawer::update() {
         vertices.push_back(p.color.b);
         vertices.push_back(p.color.a);
     }
-    vertices_count = vertices.size() / 7;
+    point_vertices_count = points.size();
     bind();
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * vertices.size(), vertices.data(), GL_DYNAMIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*) 0);
-    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*) (3 * sizeof(float)));
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(2);
 }
@@ -89,11 +124,25 @@ void DebugDrawer::draw(const RendererContext& ctx) {
     else
         glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
+
+    // Triangles
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(-1.0f, -1.0f);
+    glDrawArrays(GL_TRIANGLES, 0, triangle_vertices_count);
+    glDisable(GL_POLYGON_OFFSET_FILL);
     glDisable(GL_BLEND);
+
+    // Lines
     glLineWidth(5.0f);
-    glDrawArrays(GL_LINES, 0, line_vertices_count);
+    glDrawArrays(GL_LINES, triangle_vertices_count, line_vertices_count);
     glLineWidth(1.0f);
-    glDrawArrays(GL_POINTS, line_vertices_count, vertices_count - line_vertices_count);
+
+    // Points
+    glDrawArrays(GL_POINTS, triangle_vertices_count + line_vertices_count, point_vertices_count);
+    triangles.clear();
     lines.clear();
     points.clear();
 }

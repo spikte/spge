@@ -2,7 +2,7 @@
 #define RENDERER_HPP
 
 #include "camera.hpp"
-#include "glad/glad.h"
+#include "gl.hpp"
 #include "instance.hpp"
 #include "object.hpp"
 #include <glm/vec4.hpp>

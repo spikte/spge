@@ -2,7 +2,7 @@
 #define TEXTURE_HPP
 
 #include <string>
-#include "glad/glad.h"
+#include "gl.hpp"
 #include <GLFW/glfw3.h>
 #include <iostream>
 

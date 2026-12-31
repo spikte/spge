@@ -1,8 +1,7 @@
 #ifndef DEBUG_DRAW_HPP
 #define DEBUG_DRAW_HPP
 
-#include "glad/glad.h"
-#include <GLFW/glfw3.h>
+#include "gl.hpp"
 #include <glm/vec3.hpp>
 #include <vector>
 #include "shader.hpp"
@@ -19,6 +18,12 @@ struct DebugPoint {
     glm::vec4 color;
 };
 
+struct DebugTriangle {
+    DebugPoint p1;
+    DebugPoint p2;
+    DebugPoint p3;
+};
+
 struct DebugDrawer {
     unsigned int VBO;
     unsigned int VAO;
@@ -26,8 +31,10 @@ struct DebugDrawer {
     Shader shader;
     std::vector<DebugLine> lines;
     std::vector<DebugPoint> points;
+    std::vector<DebugTriangle> triangles;
+    int triangle_vertices_count;
     int line_vertices_count;
-    int vertices_count;
+    int point_vertices_count;
 
     DebugDrawer();
     ~DebugDrawer();
@@ -38,6 +45,7 @@ struct DebugDrawer {
     void point(glm::vec3 p, glm::vec4 color);
     void axes(const Transform& transform, float size);
     void box(glm::vec3 min, glm::vec3 max, glm::mat4 transform, glm::vec4 color);
+    void triangle(glm::vec3 A, glm::vec3 B, glm::vec3 C, glm::vec4 color);
     void bind();
     void update();
     void draw(const RendererContext& ctx);

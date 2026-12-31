@@ -1,4 +1,6 @@
 #include "../include/geometry.hpp"
+#include <glm/geometric.hpp>
+#include <limits>
 
 bool Corner::operator==(const Corner& other) const {
     return vertex_id == other.vertex_id && normal_id == other.normal_id && uv_id == other.uv_id;
@@ -61,9 +63,9 @@ void Geometry3D::triangulate() {
 }
 int Geometry3D::vertex_degree(std::size_t i) const {
     int degree = 0;
-    for(const Face& face: faces) {
-        for(const Corner& corner: face) {
-            if(corner.vertex_id == i)
+    for (const Face& face : faces) {
+        for (const Corner& corner : face) {
+            if (corner.vertex_id == i)
                 degree++;
         }
     }
@@ -278,6 +280,61 @@ std::vector<float> Geometry3D::get_gpu_vertices(const GPULayout& layout, std::ui
     }
 
     return gpu_vertices;
+}
+
+// Assume a triangulated geometry
+bool Geometry3D::get_face_hit(const Ray& ray, int& face, int& edge, int& vertex, float& t) const {
+    int best_face   = -1;
+    int best_edge   = -1;
+    int best_vertex = -1;
+    float best_t    = std::numeric_limits<float>::max();
+
+    for (int i = 0; i < faces.size(); i++) {
+        const glm::vec3 trig[] = {
+            vertices[faces[i][0].vertex_id],
+            vertices[faces[i][1].vertex_id],
+            vertices[faces[i][2].vertex_id]};
+        float _t;
+        if (ray.hit_triangle(trig[0], trig[1], trig[2], _t)) {
+            if (_t < best_t) {
+                best_t      = _t;
+                best_face   = i;
+                glm::vec3 P = ray.origin + _t * ray.direction;
+
+                // Find closest edge
+                float best_edge_dist = std::numeric_limits<float>::max();
+                for (int e = 0; e < 3; e++) {
+                    const glm::vec3 edge = trig[(e + 1) % 3] - trig[e];
+                    const float len      = glm::dot(edge, edge);
+                    const float dot      = glm::clamp(glm::dot(P - trig[e], edge) / len, 0.0f, 1.0f);
+                    const glm::vec3 proj = trig[e] + dot * edge;
+                    const float dist     = glm::distance(P, proj);
+                    if (dist < best_edge_dist) {
+                        best_edge_dist = dist;
+                        best_edge      = e;
+                    }
+                }
+
+                // Find closest vertex
+                float best_vertex_dist = std::numeric_limits<float>::max();
+                for (int v = 0; v < 3; v++) {
+                    const float dist = glm::distance(P, trig[v]);
+                    if (dist < best_vertex_dist) {
+                        best_vertex_dist = dist;
+                        best_vertex      = v;
+                    }
+                }
+            }
+        }
+    }
+    if (best_face != -1) {
+        face   = best_face;
+        edge   = best_edge;
+        vertex = best_vertex;
+        t      = best_t;
+        return true;
+    }
+    return false;
 }
 
 Geometry3D get_geometry_sphere(float radius, int stacks, int slices) {

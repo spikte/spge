@@ -8,6 +8,7 @@
 #include "renderer.hpp"
 #include "ressources.hpp"
 #include "time.hpp"
+#include "simplicial_complex.hpp"
 #include <unordered_map>
 
 struct Scene {
@@ -34,7 +35,17 @@ struct Scene {
     glm::vec3 lightColor;
     // Debug
     bool debug;
+    bool debug_axes;
     DebugDrawer debug_drawer;
+    // Pick
+    enum class PickMode {
+        Face,
+        Edge,
+        Vertex
+    };
+    PickMode pick_mode;
+    std::string object_picked;
+    MeshSubset subset_picked;
 
     Scene(Ressources* ressource, int width, int height);
     // Object
@@ -53,6 +64,8 @@ struct Scene {
     void unhighlight_all();
     void highlight_object(const std::string label);
     void highlight_mesh(const std::string label);
+    // Pick
+    void pick(GLFWwindow* window);
     // Update/draw
     void update(const Clock& clock);
     void draw();

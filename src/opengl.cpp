@@ -19,10 +19,12 @@ GLFWwindow* opengl_init(int screen_width, int screen_height) {
         return NULL;
     }
     glfwMakeContextCurrent(window);
+#ifndef __EMSCRIPTEN__
     if (!gladLoadGLLoader((GLADloadproc) glfwGetProcAddress)) {
         std::fprintf(stderr, "Failed to initialize GLAD\n");
         return NULL;
     }
+#endif
     glViewport(0, 0, screen_width, screen_height);
     return window;
 }
@@ -37,13 +39,17 @@ void imgui_init(GLFWwindow* window, int width, int height) {
     style.GrabRounding  = 3.0f;
 
     // Setup scaling
-    float main_scale = 1.0;//(float)width / height;
+    float main_scale = 1.0;          //(float)width / height;
     style.ScaleAllSizes(main_scale); // Bake a fixed style scale. (until we have a solution for dynamic style scaling, changing this requires resetting Style + calling this again)
     style.FontScaleDpi = main_scale; // Set initial font scale. (in docking branch: using io.ConfigDpiScaleFonts=true automatically overrides this for every window depending on the current monitor)
 
     // Setup Platform/Renderer backends
     ImGui_ImplGlfw_InitForOpenGL(window, true);
+#ifndef __EMSCRIPTEN__
     ImGui_ImplOpenGL3_Init("#version 330 core");
+#else
+    ImGui_ImplOpenGL3_Init("#version 300 es");
+#endif
 }
 unsigned int shader_gen(const std::string& vertex_path,
                         const std::string& fragment_path) {

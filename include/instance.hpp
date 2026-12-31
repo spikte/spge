@@ -3,7 +3,7 @@
 
 #include "animation.hpp"
 #include "geometry.hpp"
-#include "glad/glad.h"
+#include "gl.hpp"
 #include "object.hpp"
 #include <GLFW/glfw3.h>
 #include <memory>

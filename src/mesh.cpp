@@ -8,10 +8,11 @@ GLMesh::GLMesh() : bbox_min(0.0), bbox_max(0.0) {
     glGenBuffers(1, &EBO);
 }
 GLMesh::GLMesh(Geometry3D& geometry) : GLMesh() {
-    this->geometry = geometry;
-    auto box       = geometry.bounding_box();
-    bbox_min       = box[0];
-    bbox_max       = box[1];
+    simplicial_mesh = SimplicialMesh(geometry);
+    this->geometry  = geometry;
+    auto box        = geometry.bounding_box();
+    bbox_min        = box[0];
+    bbox_max        = box[1];
     std::vector<float> vertices_dynamic;
     std::vector<float> vertices_static;
 

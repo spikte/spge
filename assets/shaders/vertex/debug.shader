@@ -1,5 +1,3 @@
-#version 330 core
-
 layout (location = 0) in vec3 vPos;
 layout (location = 2) in vec4 vColor;
 
@@ -12,5 +10,5 @@ void main()
 {
     gl_Position = uProjection * uView * vec4(vPos, 1.0);
     fColor = vColor;
-    gl_PointSize = 5.0;
+    gl_PointSize = 10.0;
 }
